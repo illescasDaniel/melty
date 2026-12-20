@@ -30,20 +30,21 @@ Updated 2026-12-20.
 
 ## Released (2026-12-20)
 
-- melty **v0.1.1** (rnnoise and movit at -O2, audio pass 2.3x faster, output bit-identical) and **v0.1.0**: public repo
+- melty **v0.1.2** (dropshadow shadow cache: 100 s window 396 -> 348 s, bit-identical; FFmpeg unstripped), **v0.1.1**
+  (rnnoise and movit at -O2, audio pass 2.3x faster, output bit-identical) and **v0.1.0**: public repo
   github.com/illescasDaniel/melty, releases with the runtime and source tarballs and
   SHA256SUMS. The public history starts at the v0.1.0 commit (local paths trimmed); the earlier local history is the
   local branch `pre-release-history` (not pushed). A fresh `git clone --recurse-submodules --shallow-submodules`
   matches every pin; the two tarball sources come with `build.sh` (`pins.sh sync`).
-- pymlt-gpu **0.5.0** (memory cap from RAM; installs melty v0.1.1), **0.4.0** (`setup` downloads melty and makes it the
+- pymlt-gpu **0.5.1** (installs melty v0.1.2), **0.5.0** (memory cap from RAM; installs melty v0.1.1), **0.4.0** (`setup` downloads melty and makes it the
   default runtime) and **0.3.0** on PyPI and GitHub (main fast-forwarded from `perf/parallel-gpu`): melty prefix support,
   parallel GPU workers. `pip install pymlt-gpu==0.3.0` + `PYMLT_GPU_PREFIX` sees melty v0.1.0.
 
 ## Next
 
 - CPU profile done (`docs/profile.md`). MLT now pinned to `perf/shadow-cache` `55901d3f` (dropshadow cache: window
-  396 -> 348 s, bit-identical); FFmpeg built unstripped. Built in out/prefix only, not released (next: melty v0.1.2,
-  push the MLT branch). Remaining CPU work (premultiplied dropshadow, ProRes swscale, async read-back) needs §5 tolerances
+  396 -> 348 s, bit-identical); FFmpeg built unstripped. Released as melty v0.1.2 (MLT branch pushed;
+  pymlt-gpu 0.5.1 installs it; the local uv tool install uses both, v0.1.0/v0.1.1 trashed). Remaining CPU work (premultiplied dropshadow, ProRes swscale, async read-back) needs §5 tolerances
   or a consumer change. The full ccdv-f render is not re-timed on this build yet.
 - Local paths (`$CHANNEL`, `$WORK`) live in `CLAUDE.local.md` and `validate/local.env` (git-ignored).
 - Further upgrades, one at a time (Qt, MLT master, movit, ...), each re-validated the same way.
