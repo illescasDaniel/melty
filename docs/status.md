@@ -42,6 +42,10 @@ Updated 2026-12-20.
 
 ## Next
 
+- **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: MLT pinned to the fork's `develop` (opt-in patches,
+  all off by default). Best bit-identical setting `MLT_DROPSHADOW_FAST=1 MLT_MOVIT_NO_INPUT_COPY=1
+  MLT_MOVIT_DEFERRED_READBACK=1`: 54 s window 162 -> 133.4 s (-18 %, 1.21x). Not released, not pushed; Daniel to decide
+  whether these become defaults (and a pymlt-gpu release that sets them).
 - CPU profile done (`docs/profile.md`). MLT now pinned to `perf/shadow-cache` `55901d3f` (dropshadow cache: window
   396 -> 348 s, bit-identical); FFmpeg built unstripped. Released as melty v0.1.2 (MLT branch pushed;
   pymlt-gpu 0.5.1 installs it; the local uv tool install uses both, v0.1.0/v0.1.1 trashed). Remaining CPU work (premultiplied dropshadow, ProRes swscale, async read-back) needs §5 tolerances

@@ -79,9 +79,9 @@ Not done, and why:
   loop, already SSE-vectorised and bound by memory bandwidth. Overlapping it needs MLT to render frame N+1 while
   frame N is read back, a change to the consumer's frame flow, not to this function.
 - **swscale for the ProRes 4444 layers** (yuva444p12 → rgba, `yuv2rgba32_full_1_c`, plain C) and the 10/12-bit
-  horizontal input stages. Splitting it into row bands is not bit-identical (the full-chroma RGB writer uses error
-  diffusion dither across rows), and FFmpeg's own `threads` only apply to `sws_scale_frame`, a different code path.
-  A change here needs §5 tolerances, not bit-identity.
+  horizontal input stages. Correction (2026-12-21): splitting it is bit-identical (the RGBA writer has no error
+  diffusion; only 4/8-bit targets dither), but sliced 4 ways it did not speed the render up
+  (`docs/perf-experiments.md`, p1).
 - **Premultiplied drawing in dropshadow** (to leave Qt's 64-bit `blend_untransformed_generic_rgb64` path, still
   ~14 % of all CPU in Qt's thread pool): changes the output rounding; same §5 caveat.
 
