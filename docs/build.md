@@ -41,12 +41,13 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
 
 - Generic x86-64 (no `-march`), `-O2`, `-ffile-prefix-map` for the work tree, `SOURCE_DATE_EPOCH` = melty's last
   commit.
-- Exceptions, to follow the Shotcut AppImage in the first build (v2 comparison):
-  - **rnnoise**: `CFLAGS=-DNDEBUG` and `--enable-x86-rtcd`, exactly Shotcut's. Setting CFLAGS stops autoconf from
-    adding `-O2`, so it is built at -O0. That is what the AppImage has: in its `librnnoise.so.0.4.1`, 8589 of 18926
-    instructions address `%rbp` (stack spills), and its 21 `vfmadd` come from intrinsics, not FMA contraction. Since
-    `audio.wav` must be bit-identical, keep it that way until the audio has been re-validated with -O2.
-  - **movit**: `CXXFLAGS=-DNDEBUG` (also -O0, also Shotcut's), only `libmovit.la`.
+- rnnoise and movit (since v0.1.1; v0.1.0 used Shotcut's flags, which build them at -O0):
+  - **rnnoise**: `CFLAGS=-O2 -ffp-contract=off -DNDEBUG` and `--enable-x86-rtcd`. Shotcut sets `CFLAGS=-DNDEBUG`,
+    which stops autoconf from adding `-O2`, so the AppImage's `librnnoise.so.0.4.1` is -O0 (8589 of 18926
+    instructions address `%rbp`; its 21 `vfmadd` come from intrinsics, not FMA contraction). `-ffp-contract=off`
+    keeps GCC from fusing a*b+c into FMA in the AVX2/FMA files (`-mavx -mfma -mavx2`), so the floating-point results
+    stay those of -O0: `audio.wav` is bit-identical, and the audio pass is 2.3x faster (100 s window: 36 s -> 15.5 s).
+  - **movit**: `CXXFLAGS=-O2 -DNDEBUG`, only `libmovit.la` (its work is on the GPU; no measurable change).
   - **MLT**: CMake `Release` with `-O3` (CMake's default, as Shotcut).
   - FFmpeg, dav1d: their own defaults (FFmpeg `-O3`, meson `release` = `-O3`).
 - **FFmpeg** is LGPL: no `--enable-gpl/--enable-version3/--enable-nonfree`. `--disable-autodetect`, then by name:

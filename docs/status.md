@@ -23,8 +23,7 @@ Updated 2026-12-20.
 
 - zlib v1.3.1 and libxml2 v2.13.8 built from source (the AppImage took them from its build host).
 - libstdc++/libgcc_s from the host, as with the AppImage (AGENTS.md lists only driver-level host libs).
-- rnnoise and movit built with Shotcut's flags (-O0), MLT at -O3, so the first build matches; -O2 for rnnoise
-  would need the audio re-validated.
+- rnnoise and movit at -O2 since v0.1.1 (rnnoise with `-ffp-contract=off`; audio bit-identical), MLT at -O3.
 - opus 1.6.1 without DRED/OSCE/deep PLC (no model download).
 - fontconfig 2.18.4 reads the host's `/etc/fonts` and fonts (only `drawtext` in pymlt-gpu `compare` uses it); FreeType
   taken under its FTL licence.

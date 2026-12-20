@@ -100,3 +100,13 @@ Clean container build, check OK; dist tarball 34 MB; tested from it (`melty-val/
   ffmpeg: side-by-side PNG with readable labels, fonts found through the host's `/etc/fonts`.
 - **100 s window, `--jobs 3`:** 6000/6000 decoded frames bit-identical to the AppImage reference, `audio.wav`
   identical, 412 s video pass (14.6 fps). No full render: the render path doesn't use the new libraries.
+
+## Build 5 (v0.1.1): rnnoise and movit at -O2 (rnnoise with `-ffp-contract=off`)
+
+Clean container build, check OK.
+
+- **Audio pass alone** (the 100 s window's `render.mlt`, `video_off=1`, pcm_s24le), two runs each: v0.1.0 36.2 / 36.0 s,
+  -O2 15.5 / 15.5 s (2.3x). `audio.wav` md5 `58dd35bb…` in all four, the same as the AppImage's.
+- **100 s window, `--jobs 3`:** 6000/6000 decoded frames bit-identical to the AppImage reference, `audio.wav`
+  identical, video pass 405 s (14.8 fps), wall 407.6 s (build 4: 414.4 s; within run-to-run noise, since the audio
+  pass overlaps the GPU video pass).

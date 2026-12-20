@@ -210,7 +210,7 @@ melty_component(fftw
 
 # movit: the Shotcut AppImage builds it with CXXFLAGS=-DNDEBUG and only libmovit.la (no tests, no demo, no SDL2).
 melty_component(movit IN_SOURCE DEPS libepoxy eigen fftw
-  CONFIGURE sh -c "aclocal && libtoolize --install --copy && autoconf && ./configure --prefix=${P} --libdir=${P}/lib CXXFLAGS='-DNDEBUG ${MAP}' CFLAGS='-DNDEBUG ${MAP}'"
+  CONFIGURE sh -c "aclocal && libtoolize --install --copy && autoconf && ./configure --prefix=${P} --libdir=${P}/lib CXXFLAGS='-O2 -DNDEBUG ${MAP}' CFLAGS='-O2 -DNDEBUG ${MAP}'"
   BUILD make -j ${J} libmovit.la
   INSTALL make install)
 
@@ -253,7 +253,7 @@ melty_component(qtsvg DEPS qtbase
 
 # rnnoise: Shotcut's flags (CFLAGS=-DNDEBUG, --enable-x86-rtcd) so audio.wav can match v2 bit for bit.
 melty_component(rnnoise IN_SOURCE
-  CONFIGURE sh -c "./autogen.sh && ./configure --prefix=${P} --libdir=${P}/lib --enable-shared --disable-static --enable-x86-rtcd --disable-examples --disable-doc CFLAGS='-DNDEBUG ${MAP}'"
+  CONFIGURE sh -c "./autogen.sh && ./configure --prefix=${P} --libdir=${P}/lib --enable-shared --disable-static --enable-x86-rtcd --disable-examples --disable-doc CFLAGS='-O2 -ffp-contract=off -DNDEBUG ${MAP}'"
   BUILD make -j ${J}
   INSTALL make install)
 
