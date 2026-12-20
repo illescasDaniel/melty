@@ -178,10 +178,11 @@ melty_component(fontconfig IN_SOURCE DEPS freetype libxml2
   INSTALL sh -c "make install DESTDIR=@SRC@/_stage && cp -a @SRC@/_stage${P}/. ${P}/")
 
 # FFmpeg: LGPL-2.1+ (no --enable-gpl/version3/nonfree). --disable-autodetect, so nothing is picked up from the
-# build host by accident; everything we use is enabled by name.
+# build host by accident; everything we use is enabled by name. --disable-debug --disable-stripping: no DWARF, but
+# the symbol tables stay, so perf names the functions inside FFmpeg (same code, a few MB larger).
 melty_component(ffmpeg DEPS nv-codec-headers zlib opus dav1d zimg freetype harfbuzz fontconfig
   CONFIGURE @SRC@/configure --prefix=${P} --libdir=${P}/lib --shlibdir=${P}/lib
-    --enable-shared --disable-static --disable-doc --disable-ffplay --disable-debug
+    --enable-shared --disable-static --disable-doc --disable-ffplay --disable-debug --disable-stripping
     --disable-autodetect --enable-pthreads --enable-runtime-cpudetect --enable-x86asm
     --enable-zlib --enable-libopus --enable-libdav1d --enable-libzimg
     --enable-libfreetype --enable-libharfbuzz --enable-libfontconfig

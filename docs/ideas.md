@@ -24,8 +24,10 @@ against the previous build). Status as of 2026-12-20 below each idea: **done**, 
   full re-validation (window plus the 48 min render), so they don't fit together with other changes.
 - **Profile `melt`.** `perf` and Nsight on a real render: where the time goes (GPU uploads and readbacks, Qt CPU
   filters, encode).
-  **Skipped:** `perf` isn't installed on this machine (and Nsight Systems neither); installing system packages is
-  Daniel's call. Next step when it is.
+  **Done with `perf` (2026-12-20), see `profile.md`:** the render is bound by MLT's one render thread per worker, not
+  the GPU. Biggest CPU costs on it: movit's final read-back (~30 %), the qt `dropshadow` filter (~22 %, plus Qt's
+  thread pool) and swscale conversions (~19 %). Nsight not tried. The dropshadow cache took the window from 396 to
+  348 s, bit-identical (`profile.md`, "What was done").
 - **Distribution.** Publish `melty-<version>-linux-x86_64.tar.zst` as a GitHub release (only when Daniel says so);
   note the host needs glibc ≥ 2.41 (Debian 13) and an NVIDIA driver with NVENC.
   **Done:** github.com/illescasDaniel/melty releases (v0.1.0, v0.1.1), with the source tarball and SHA256SUMS. The

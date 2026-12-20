@@ -41,6 +41,10 @@ Updated 2026-12-20.
 
 ## Next
 
+- CPU profile done (`docs/profile.md`). MLT now pinned to `perf/shadow-cache` `55901d3f` (dropshadow cache: window
+  396 -> 348 s, bit-identical); FFmpeg built unstripped. Built in out/prefix only, not released (next: melty v0.1.2,
+  push the MLT branch). Remaining CPU work (premultiplied dropshadow, ProRes swscale, async read-back) needs §5 tolerances
+  or a consumer change. The full ccdv-f render is not re-timed on this build yet.
 - Local paths (`$CHANNEL`, `$WORK`) live in `CLAUDE.local.md` and `validate/local.env` (git-ignored).
 - Further upgrades, one at a time (Qt, MLT master, movit, ...), each re-validated the same way.
 - `--native` is untested (the host lacks meson, nasm, patchelf).

@@ -7,7 +7,9 @@ Status: phase 2, 2026-12-20.
 ```bash
 ./build.sh                  # container (Debian 13, --network=none) -> out/prefix, dist/*.tar.zst
 ./build.sh --native         # this host -> out/prefix-native (needs cmake ninja meson nasm autotools patchelf)
-./build.sh --target mlt     # one component and what it needs
+./build.sh --target mlt     # one component and what it needs (the prefix is not relocated yet: run
+                            # ./build.sh --no-dist before using it, or melt loads /usr/lib/libmlt-7)
+./build.sh --no-dist        # everything up to date, relocated and checked, no tarballs (quick after a pin change)
 ./build.sh --clean          # trash build/container and out/prefix first (do this for a release)
 ```
 

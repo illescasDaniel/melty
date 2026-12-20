@@ -150,7 +150,8 @@ The system's own packages, for reference (CachyOS, 2026-12-20): mlt 7.42.0, qt6-
 
 ## 5. Our MLT
 
-- github.com/illescasDaniel/mlt, branch `perf/qt-bbox`: `4d685c4f` on `c2eb2397`.
+- github.com/illescasDaniel/mlt, branch `perf/qt-bbox`: `4d685c4f` on `c2eb2397`. Since 2026-12-20 melty pins
+  `perf/shadow-cache` (`55901d3f`, on `perf/qt-bbox`: dropshadow cache, direct same-format copy; `docs/profile.md`).
 - `c2eb2397` is `v7.42.0-73` (2026-11-27). Its module metadata matches the AppImage's 7.43.0 exactly, but it is **not
   the AppImage's exact snapshot**: Shotcut built from master on its own build day.
 - The patch makes qtcrop and dropshadow work only on the layer's area, and it is bit-exact: 144 cases, plus the GPU
