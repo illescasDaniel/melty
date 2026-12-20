@@ -30,11 +30,13 @@ Updated 2026-12-20.
 
 ## Released (2026-12-20)
 
-- melty **v0.1.0**: public repo github.com/illescasDaniel/melty, release with the runtime and source tarballs and
+- melty **v0.1.1** (rnnoise and movit at -O2, audio pass 2.3x faster, output bit-identical) and **v0.1.0**: public repo
+  github.com/illescasDaniel/melty, releases with the runtime and source tarballs and
   SHA256SUMS. The public history starts at the v0.1.0 commit (local paths trimmed); the earlier local history is the
   local branch `pre-release-history` (not pushed). A fresh `git clone --recurse-submodules --shallow-submodules`
   matches every pin; the two tarball sources come with `build.sh` (`pins.sh sync`).
-- pymlt-gpu **0.3.0** on PyPI and GitHub (main fast-forwarded from `perf/parallel-gpu`): melty prefix support,
+- pymlt-gpu **0.5.0** (memory cap from RAM; installs melty v0.1.1), **0.4.0** (`setup` downloads melty and makes it the
+  default runtime) and **0.3.0** on PyPI and GitHub (main fast-forwarded from `perf/parallel-gpu`): melty prefix support,
   parallel GPU workers. `pip install pymlt-gpu==0.3.0` + `PYMLT_GPU_PREFIX` sees melty v0.1.0.
 
 ## Next
