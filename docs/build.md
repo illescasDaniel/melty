@@ -1,0 +1,89 @@
+# Build
+
+Status: phase 2, 2026-12-20.
+
+## One command
+
+```bash
+./build.sh                  # container (Debian 13, --network=none) -> out/prefix, dist/*.tar.zst
+./build.sh --native         # this host -> out/prefix-native (needs cmake ninja meson nasm autotools patchelf)
+./build.sh --target mlt     # one component and what it needs
+./build.sh --clean          # trash build/container and out/prefix first (do this for a release)
+```
+
+Steps: `scripts/pins.sh sync` (shallow submodules at their pins, sha256-checked tarballs), the container image
+(`container/Containerfile`, tagged by the Containerfile's hash), the CMake superbuild (`CMakeLists.txt`) inside it,
+then on the host `scripts/check-prefix.sh` (libraries of every ELF) and the two tarballs in `dist/`.
+
+## Pins: one place
+
+`versions.lock` holds every component: git ones by full commit, tarballs by sha256. The submodule gitlinks must agree
+with it; `scripts/pins.sh check` (run by `build.sh`) fails otherwise. To move a component:
+
+```bash
+scripts/pins.sh set ffmpeg <tag|branch|commit> [version-label] [--url URL] [--branch BRANCH]
+git commit versions.lock .gitmodules sources/ffmpeg
+```
+
+The superbuild keys each component's work tree on its pin, its patches, its recipe and the keys of what it depends
+on, so a bump rebuilds that component and everything above it (an FFmpeg bump rebuilds FFmpeg and MLT, not Qt).
+
+## Layout
+
+- `sources/<name>`: shallow submodules (never patched in place). `sources/_tarballs/`: FFTW and the rnnoise model
+  (git-ignored, fetched by `pins.sh sync`).
+- `patches/<name>/NNNN-*.patch`: applied with `patch -p1` to a copy in the work tree by `scripts/prep-source.sh`.
+- `build/container/work`: the superbuild; `build/container/src/<name>-<key>/{src,build,stamp}` per component, with
+  logs in `stamp/<name>-<step>-{out,err}.log`.
+- `out/prefix`: the installed prefix (bind-mounted at `/prefix` in the container).
+
+## Flags
+
+- Generic x86-64 (no `-march`), `-O2`, `-ffile-prefix-map` for the work tree, `SOURCE_DATE_EPOCH` = melty's last
+  commit.
+- Exceptions, to follow the Shotcut AppImage in the first build (v2 comparison):
+  - **rnnoise**: `CFLAGS=-DNDEBUG` and `--enable-x86-rtcd`, exactly Shotcut's. Setting CFLAGS stops autoconf from
+    adding `-O2`, so it is built at -O0. That is what the AppImage has: in its `librnnoise.so.0.4.1`, 8589 of 18926
+    instructions address `%rbp` (stack spills), and its 21 `vfmadd` come from intrinsics, not FMA contraction. Since
+    `audio.wav` must be bit-identical, keep it that way until the audio has been re-validated with -O2.
+  - **movit**: `CXXFLAGS=-DNDEBUG` (also -O0, also Shotcut's), only `libmovit.la`.
+  - **MLT**: CMake `Release` with `-O3` (CMake's default, as Shotcut).
+  - FFmpeg, dav1d: their own defaults (FFmpeg `-O3`, meson `release` = `-O3`).
+- **FFmpeg** is LGPL: no `--enable-gpl/--enable-version3/--enable-nonfree`. `--disable-autodetect`, then by name:
+  pthreads, zlib, libopus, libdav1d, libzimg (zscale, since build 3), libfreetype + libharfbuzz + libfontconfig (drawtext, since build 4), ffnvcodec, cuda (the dynlink loader, not nvcc), nvenc, nvdec, cuvid, x86asm,
+  runtime CPU detection. The AppImage's FFmpeg also autodetected vaapi/drm/vulkan/xlib/iconv/bzlib/lzma; our renders
+  use none of them.
+- **Qt**: qtbase with desktop GL, xcb + GLX and EGL integrations, Widgets/Xml/OpenGL; no DBus, glib, ICU,
+  fontconfig, Network, SQL, printing, tests. Bundled freetype, harfbuzz, png, jpeg, pcre2; our zlib. Plugins in
+  `lib/qt6/plugins`, relocatable (Qt finds them from `libQt6Core.so`'s location), plus `bin/qt.conf`.
+- **MLT**: modules `avformat movit qt6 rnnoise xml normalize xine` (+ core), `GPL=ON GPL3=OFF RELOCATABLE=ON`.
+  With `RELOCATABLE`, melt finds `lib/mlt-7`, `share/mlt-7` and `share/movit` from `/proc/self/exe`/.. and
+  **ignores `MLT_REPOSITORY` and `MLT_MOVIT_PATH`** (it still honours `MLT_DATA`, `MLT_PROFILES_PATH`).
+- **opus** 1.6.1 without the DNN features (DRED/OSCE/deep PLC, which need a model download). The system libopus
+  1.6.1 that encoded v2's Opus has them compiled in; FFmpeg's encoder doesn't request DRED, so this should not change
+  the packets, but it is a difference to remember if they differ.
+
+## Relocation
+
+`scripts/fixup-prefix.sh` sets every ELF's RUNPATH to `$ORIGIN/<relative path to lib>` with patchelf, writes
+`bin/qt.conf`, `share/licenses/` and `VERSION`. `scripts/check-prefix.sh` then requires every `NEEDED` library to be in
+the prefix or on the host list (glibc, libstdc++/libgcc_s, glvnd, X11/xcb/xkbcommon), every dependency to resolve
+with `ldd`, and no absolute RUNPATH.
+
+## Gotchas
+
+- `git submodule add --depth 1 -b <branch>` fails for a non-default branch ("origin/sdk/12.0 is not a commit"):
+  `pins.sh` adds at the default branch and then fetches the pinned commit by SHA (GitHub and GitLab allow it).
+- The bash tool hook blocks `rm`; scripts that clean generated trees inside the container use `rm`, the host side
+  of `build.sh --clean` uses `trash`.
+- An incremental build after a pin bump leaves the old version's files in the prefix (e.g. `libavcodec.so.63.1.102`
+  next to `63.31.100`; the symlinks point at the new one). Build releases with `--clean`.
+- `zscale` comes from zimg (build 3) and `drawtext` from freetype + harfbuzz + fontconfig (build 4); `--disable-autodetect`
+  had dropped both. pymlt-gpu `to709` and `compare` work with the prefix's ffmpeg. The render path does not use them.
+- fontconfig: built with autotools (2.18.4 needs meson >= 1.11, Debian 13 has 1.7), `--sysconfdir=/etc
+  --localstatedir=/var`, so it reads the host's `/etc/fonts/fonts.conf`, fonts and caches like any program there;
+  installed via a DESTDIR stage (only the prefix part is copied). Its XML parser is our libxml2. The container gets
+  gperf, gettext and autopoint for it. harfbuzz is built without its subset/raster/vector/gpu libraries, png and zlib.
+- zimg 3.0.6 has a nested submodule (googletest, tests only); `pins.sh` initialises nested submodules shallow.
+- `build.sh --native` needs meson, nasm and patchelf, which this host (CachyOS) doesn't have installed; only the
+  container path has been run so far.

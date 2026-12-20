@@ -1,0 +1,17 @@
+movit: make SDL2 optional in configure.ac. SDL2 is only for movit's unit tests and demo; melty builds
+only libmovit.la, so it needs no SDL2 at all. GPL-2.0-or-later, like the file it changes.
+
+--- a/configure.ac	2026-12-20 10:42:59.497165626 +0100
++++ b/configure.ac	2026-12-20 10:42:59.497726470 +0100
+@@ -14,9 +14,9 @@
+ 
+ CXXFLAGS="$CXXFLAGS -std=gnu++14"
+ 
+-# Needed for unit tests and the demo app.
++# Needed for unit tests and the demo app only: optional, so libmovit builds without SDL2 (melty).
+ with_demo_app=yes
+-PKG_CHECK_MODULES([SDL2], [sdl2])
++PKG_CHECK_MODULES([SDL2], [sdl2], [], [with_demo_app=no; AC_MSG_WARN([SDL2 not found, unit tests and demo program will not be built])])
+ 
+ # This is only needed for the demo app.
+ PKG_CHECK_MODULES([SDL2_image], [SDL2_image], [], [with_demo_app=no; AC_MSG_WARN([SDL2_image not found, demo program will not be built])])

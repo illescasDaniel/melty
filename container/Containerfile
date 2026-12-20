@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# melty build environment: Debian 13 "trixie", pinned by digest, apt from a fixed snapshot.debian.org date.
+# Only build tools and the headers of the host-provided libraries (glvnd GL/EGL, X11/xcb, xkbcommon) come from
+# Debian; every component that ends up in the prefix is built from sources/ (versions.lock).
+# Bump: change BASE and SNAPSHOT here (and docs/build.md), rebuild with ./build.sh --rebuild-image.
+ARG BASE=docker.io/library/debian:trixie@sha256:44d3090379a2b9c3035efbb6c4176fcd8f10c4ee8cb929b545126f6dc320b02f
+FROM ${BASE}
+ARG SNAPSHOT=20261218T000000Z
+RUN rm -f /etc/apt/sources.list.d/debian.sources \
+ && printf '%s\n' \
+    "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${SNAPSHOT} trixie main" \
+    "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian/${SNAPSHOT} trixie-updates main" \
+    "deb [check-valid-until=no] http://snapshot.debian.org/archive/debian-security/${SNAPSHOT} trixie-security main" \
+    > /etc/apt/sources.list \
+ && printf 'Acquire::Retries "5";\nAPT::Install-Recommends "false";\n' > /etc/apt/apt.conf.d/90melty \
+ && apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y \
+    build-essential cmake ninja-build meson nasm autoconf automake libtool pkgconf python3 perl \
+    patch patchelf file zstd xz-utils binutils gperf gettext autopoint \
+    libgl-dev libegl-dev libglx-dev libopengl-dev \
+    libx11-dev libx11-xcb-dev libxext-dev \
+    libxcb1-dev libxcb-glx0-dev libxcb-cursor-dev libxcb-icccm4-dev libxcb-image0-dev libxcb-keysyms1-dev \
+    libxcb-randr0-dev libxcb-render0-dev libxcb-render-util0-dev libxcb-shape0-dev libxcb-shm0-dev \
+    libxcb-sync-dev libxcb-xfixes0-dev libxcb-xinerama0-dev libxcb-xkb-dev libxcb-xinput-dev libxcb-util-dev \
+    libxkbcommon-dev libxkbcommon-x11-dev \
+ && apt-get clean && rm -rf /var/lib/apt/lists/* \
+ && dpkg-query -W -f '${Package} ${Version}\n' > /etc/melty-packages.txt
+ENV LANG=C.UTF-8

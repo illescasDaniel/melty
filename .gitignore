@@ -1,0 +1,6 @@
+build/
+out/
+dist/
+sources/_tarballs/
+CLAUDE.local.md
+validate/local.env

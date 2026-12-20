@@ -1,0 +1,24 @@
+# melty pins: the ONE place where a component's version is chosen.
+# Change a pin with `scripts/pins.sh set <name> <ref>` (it fetches the ref, moves the submodule and rewrites this
+# line), then commit this file together with the submodule. `./build.sh` refuses to build if they disagree.
+#
+# name             kind     version              pin (git: full commit; tarball: sha256)    url                                                     [branch]
+nv-codec-headers   git      n12.0.16.3           87f7b045326f596268b1ab12fdc5867962324e8d  https://github.com/FFmpeg/nv-codec-headers.git           sdk/12.0
+zlib               git      v1.3.1               51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf  https://github.com/madler/zlib.git
+libxml2            git      v2.13.8              eb0a2f2b91566384f378d870ffcd69c0a24162cc  https://github.com/GNOME/libxml2.git
+opus               git      v1.6.1               22244de5a79bd1d6d623c32e72bf1954b56235be  https://github.com/xiph/opus.git
+dav1d              git      1.5.1                42b2b24fb8819f1ed3643aa9cf2a62f03868e3aa  https://code.videolan.org/videolan/dav1d.git
+zimg               git      release-3.0.6        f819b14e8f39d1282400b0d9543e8ef73c1b2bbd  https://github.com/sekrit-twc/zimg.git
+freetype           git      VER-2-15-0           37515cf56ba3349656049edbed89ffc6f6466f2d  https://gitlab.freedesktop.org/freetype/freetype.git
+harfbuzz           git      15.2.0               ed51d202cfd0c29372d3ee056eb0dc715688a410  https://github.com/harfbuzz/harfbuzz.git
+fontconfig         git      2.18.4               fbe1d59967aabb7b05e785c7a86704a1ece8fa6f  https://gitlab.freedesktop.org/fontconfig/fontconfig.git
+ffmpeg             git      master-2026-12-14-39c3d594c4 39c3d594c46c49de66defc41c7c44d585a2742ae  https://github.com/FFmpeg/FFmpeg.git  master
+libepoxy           git      1.5.10               c84bc9459357a40e46e2fec0408d04fbdde2c973  https://github.com/anholt/libepoxy.git
+eigen              git      3.4.0                3147391d946bb4b6c68edd901f2add6ac1f31f8c  https://gitlab.com/libeigen/eigen.git
+fftw               tarball  3.3.10               56c932549852cddcfafdab3820b0200c7742675be92179e59e6215b340e26467  https://fftw.org/fftw-3.3.10.tar.gz
+movit              git      8.0.3-e1124694c8     e1124694c81717d1c158ffb54567624b4ab7c00c  https://github.com/ddennedy/movit.git                    shotcut-opengl3
+qtbase             git      v6.10.3              7ddbc87d8e14ce51d2957ea72d0a6077593d5ff4  https://github.com/qt/qtbase.git
+qtsvg              git      v6.10.3              77765f981c067cec8f250e13688e5be75ee94a1b  https://github.com/qt/qtsvg.git
+rnnoise            git      0.4.1-70f1d256ac     70f1d256acd4b34a572f999a05c87bf00b67730d  https://github.com/xiph/rnnoise.git                     main
+rnnoise-model      tarball  0a8755f8e2           0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37  https://media.xiph.org/rnnoise/models/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz
+mlt                git      7.43.0-qt-bbox-4d685c4f 4d685c4f17f9ef01ebb2733011e6646324b1db7c https://github.com/illescasDaniel/mlt.git          perf/qt-bbox

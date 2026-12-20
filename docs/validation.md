@@ -1,0 +1,102 @@
+# Validation (phase 3)
+
+Against `docs/proposal.md` §5. Scripts: `validate/render.sh` (pymlt-gpu render under the GPU lock, refuses while
+waymux records), `validate/compare.sh` (metadata, framemd5, per-frame PSNR, audio md5, loudness), `validate/reds.sh`
+(10-bit mean Cb/Cr). Renders in `$WORK/melty-val/<name>/`.
+
+pymlt-gpu: branch `perf/parallel-gpu` with the prefix option (`4d1b474`), venv `gpu-perf/venv` (editable install of
+the clone). Reference runtime: the Shotcut 26.11.15 AppImage + the patched Qt overlay (`gpu-perf/overlay610`), as in
+the 48 min run. Both with auto jobs (3 workers), `--memory-max 20G`, `--decoder-threads 2`.
+
+## Build 1: the AppImage's versions (melty `9b256f3`, FFmpeg n9.0.2-57-gd838f9f9ae)
+
+### Smoke: frames 4860-4979 (camera row + start of a presenter row), 2026-12-20
+
+- 120/120 decoded frames bit-identical to the AppImage + overlay render; `audio.wav` decoded md5 identical.
+- The final Opus differs (expected, D5): the prefix muxes with its own FFmpeg 9.0 + libopus 1.6.1 (no DNN), the
+  AppImage route with the system FFmpeg 9.1 + system libopus 1.6.1. Loudness -14.0 LUFS, peak -1.1 dBFS in both.
+
+### §5.1 The 100 s window: frames 4260-10259, 2026-12-20
+
+| | AppImage + overlay | melty prefix |
+|---|---|---|
+| Frames | 6000 | 6000 |
+| Video pass | 393 s (15.3 fps), 3 workers, slice peak 13.5 GB | 393 s (15.3 fps), 3 workers, slice peak 14.3 GB |
+| Wall | 395.6 s | 395.3 s |
+
+- **Video: 6000 of 6000 decoded frames bit-identical** (framemd5), so PSNR is infinite on every frame (threshold:
+  >= 60 dB Y). Same FFmpeg/NVENC headers and same pieces, so even the NVENC restarts at piece starts match.
+- **`audio.wav`: bit-identical** (decoded md5 `58dd35bb...`). rnnoise built with Shotcut's flags (-O0 + x86 RTCD,
+  `docs/build.md`) gives the same samples.
+- Stream metadata identical: av1 yuv420p10le tv bt2020nc/bt2020/arib-std-b67 60/1; opus 48 kHz stereo, 5001
+  packets. Final Opus differs as above; both -14.0 LUFS, true peak -1.1 dBFS.
+- `verify` OK on both.
+
+### §5.2 The full ccdv-f render vs v2
+
+
+Full render, 2026-12-20: `validate/render.sh full-prefix out/prefix` (whole project, auto jobs = 3 workers), then
+`validate/compare.sh v2 out.mp4` and `validate/reds.sh v2 out.mp4 120`.
+
+| Criterion (§5.2/5.3) | Result | |
+|---|---|---|
+| 53917 frames, 60/1 | 53917, 60/1 | PASS |
+| av1 yuv420p10le tv bt2020nc/bt2020/arib-std-b67, `colr` box | identical to v2; `verify` OK (checks the `colr` box) | PASS |
+| Opus 48 kHz stereo, 44932 packets | 48 kHz stereo, 44932 packets | PASS |
+| Video PSNR avg >= 75 dB, every frame >= 50 dB | avg 82.38 dB, min 53.79 dB (frame 28893); Y min 52.45 dB | PASS |
+| Loudness -14.0 LUFS ±0.1, true peak -0.5 ±0.1 | -14.0 LUFS, -0.5 dBFS (v2: the same) | PASS |
+| 10-bit reds: mean Cb/Cr within ±2 of v2 | 450 sampled frames (every 120th): max diff 0.045 / 0.040; 15 reddest: 0.016 | PASS |
+| `0.mlt_image_format=yuv420p10` in the consumer args | unchanged (`render.py` `video_args`) | PASS |
+| Speed vs 48 min (2882 s), > 10 % slower needs a cause | **2929 s (48.8 min), +1.6 %**; video pass 2900 s vs 2853 s | PASS |
+
+- 28811 decoded frames (53.4 %) are bit-identical to v2, first difference at frame 1800 (the first piece boundary).
+  These are exactly the numbers the AppImage branch run (`gpu-perf/full/v3-fast.mp4`, now deleted) gave against
+  v2 (REPORT.md: 28811, first difference 1800, avg 82.4, min 53.8), and the 100 s window was bit-identical to the
+  AppImage, so the prefix almost certainly reproduces v3-fast exactly; v2 differs from both by NVENC piece restarts.
+- The decoded final audio differs from v2 (v2: system FFmpeg 9.1 + system libopus 1.6.1 with DNN code; melty: its
+  own FFmpeg 9.0 + libopus 1.6.1 without), as expected from D5; packets, loudness and peak match. The PCM before
+  encoding (`audio.wav`) was bit-identical to the AppImage's on the window.
+- Slice peak 20.0 GB (at the `--memory-max 20G` cap) against 19.0 GB in the 48 min run: worth watching, since the
+  4-worker run showed reclaim under the cap slows the render.
+- Build-1 prefix kept as `$WORK/melty-val/prefix-b1`.
+
+## Build 2: FFmpeg master `39c3d594c4` (2026-12-14), melty `5c11409`
+
+The first upgrade: only the FFmpeg pin moves (9.1.git, libavcodec 63.31.100), the commit of
+a local FFmpeg master build. Clean container build (`./build.sh --clean`), check OK. The runs below use the **dist
+tarball**, unpacked with `pymlt-gpu setup --prefix-tarball` into `melty-val/dist-b2/`, so they also test that the
+prefix is relocatable.
+
+- **100 s window** (4260-10259): 6000/6000 decoded frames bit-identical to the AppImage + overlay; `audio.wav`
+  bit-identical; 393 s video pass (15.3 fps), wall 394.1 s. The final Opus differs from build 1's (the newer FFmpeg
+  muxes it); -14.0 LUFS, -1.1 dBFS.
+- **Full render**: wall **2917 s (48.6 min, +1.2 % vs 2882 s)**, video pass 2884 s, slice peak 18.3 GB, `verify` OK,
+  -14.0 LUFS / -0.5 dBFS, 53917 video and 44932 Opus packets.
+  - **The AV1 bitstream is identical to build 1's** (md5 of the stream-copied video `9d783575...` in both), and
+    `audio.wav` is identical too (`e7c36231...`). So every video number against v2 is build 1's: avg 82.38 dB, min
+    53.79 dB, 28811 identical frames, reds within 0.045. All of §5 passes.
+
+## Build 3: + zimg release-3.0.6 (FFmpeg `--enable-libzimg`), melty `1cf4ded`
+
+Clean container build, check OK; tested from the dist tarball (`melty-val/dist-b3/`).
+
+- `zscale` and `tonemap` are present. `pymlt-gpu to709` works with the prefix's ffmpeg (1 s ProRes 4444 sample ->
+  prores yuva444p12le, bt709 primaries, arib-std-b67). `pymlt-gpu compare` still fails: it labels each tile with
+  `drawtext`, which needs freetype + fontconfig in FFmpeg.
+- **100 s window, auto jobs:** the desktop held more VRAM this time (rustdesk, a browser), so auto mode picked **2
+  workers** (8 pieces of 1560 frames instead of 11 of 1080). The NVENC restarts then fall on other frames: 2180/6000
+  decoded frames identical to the AppImage reference (up to its first piece boundary at 1080), PSNR avg 76.3 dB, min
+  55.0 dB, at piece starts. That is the encoder, not the build.
+- **100 s window, `--jobs 3`** (same pieces as the reference): **6000/6000 decoded frames bit-identical**, `audio.wav`
+  identical, 417 s video pass (14.4 fps, against 15.3 earlier; the GPU was shared with those desktop apps).
+- No full render: nothing on the render path changed (MLT doesn't use zscale), and the window matches bit for bit.
+- Lesson: to compare renders bit for bit, pin `--jobs` (`validate/render.sh NAME RUNTIME FIRST:LAST --jobs 3`).
+
+## Build 4: + freetype VER-2-15-0, harfbuzz 15.2.0, fontconfig 2.18.4 (FFmpeg `drawtext`), melty `bc6b2e0`
+
+Clean container build, check OK; dist tarball 34 MB; tested from it (`melty-val/dist-b4/`).
+
+- `drawtext` is present. `pymlt-gpu compare 30 cmp.png <appimage window> <build-3 window>` works with the prefix's
+  ffmpeg: side-by-side PNG with readable labels, fonts found through the host's `/etc/fonts`.
+- **100 s window, `--jobs 3`:** 6000/6000 decoded frames bit-identical to the AppImage reference, `audio.wav`
+  identical, 412 s video pass (14.6 fps). No full render: the render path doesn't use the new libraries.

@@ -1,0 +1,73 @@
+[submodule "sources/nv-codec-headers"]
+	path = sources/nv-codec-headers
+	url = https://github.com/FFmpeg/nv-codec-headers.git
+	shallow = true
+	branch = sdk/12.0
+[submodule "sources/zlib"]
+	path = sources/zlib
+	url = https://github.com/madler/zlib.git
+	shallow = true
+[submodule "sources/libxml2"]
+	path = sources/libxml2
+	url = https://github.com/GNOME/libxml2.git
+	shallow = true
+[submodule "sources/opus"]
+	path = sources/opus
+	url = https://github.com/xiph/opus.git
+	shallow = true
+[submodule "sources/dav1d"]
+	path = sources/dav1d
+	url = https://code.videolan.org/videolan/dav1d.git
+	shallow = true
+[submodule "sources/ffmpeg"]
+	path = sources/ffmpeg
+	url = https://github.com/FFmpeg/FFmpeg.git
+	shallow = true
+	branch = master
+[submodule "sources/libepoxy"]
+	path = sources/libepoxy
+	url = https://github.com/anholt/libepoxy.git
+	shallow = true
+[submodule "sources/eigen"]
+	path = sources/eigen
+	url = https://gitlab.com/libeigen/eigen.git
+	shallow = true
+[submodule "sources/movit"]
+	path = sources/movit
+	url = https://github.com/ddennedy/movit.git
+	shallow = true
+	branch = shotcut-opengl3
+[submodule "sources/qtbase"]
+	path = sources/qtbase
+	url = https://github.com/qt/qtbase.git
+	shallow = true
+[submodule "sources/qtsvg"]
+	path = sources/qtsvg
+	url = https://github.com/qt/qtsvg.git
+	shallow = true
+[submodule "sources/rnnoise"]
+	path = sources/rnnoise
+	url = https://github.com/xiph/rnnoise.git
+	shallow = true
+	branch = main
+[submodule "sources/mlt"]
+	path = sources/mlt
+	url = https://github.com/illescasDaniel/mlt.git
+	shallow = true
+	branch = perf/qt-bbox
+[submodule "sources/zimg"]
+	path = sources/zimg
+	url = https://github.com/sekrit-twc/zimg.git
+	shallow = true
+[submodule "sources/freetype"]
+	path = sources/freetype
+	url = https://gitlab.freedesktop.org/freetype/freetype.git
+	shallow = true
+[submodule "sources/harfbuzz"]
+	path = sources/harfbuzz
+	url = https://github.com/harfbuzz/harfbuzz.git
+	shallow = true
+[submodule "sources/fontconfig"]
+	path = sources/fontconfig
+	url = https://gitlab.freedesktop.org/fontconfig/fontconfig.git
+	shallow = true

@@ -1,0 +1,36 @@
+# Status
+
+Updated 2026-12-20.
+
+## Done
+
+- Phase 1: `docs/inventory.md`, `docs/licensing.md`, `docs/proposal.md`; Daniel's decisions in `AGENTS.md`.
+- Phase 2: `LICENSE`, `THIRD_PARTY.md`, `versions.lock` + `scripts/pins.sh`, 14 shallow submodules and 2
+  sha256-pinned tarballs, `patches/movit/0001`, the superbuild, the Debian 13 container, `build.sh`
+  (`docs/build.md`). A clean container build takes about 15 min on this machine; the prefix is 159 MB, the runtime
+  tarball 31 MB, the source tarball 152 MB. `scripts/check-prefix.sh` passes in the container and on the host: every
+  `NEEDED` library is in the prefix or is glibc, libstdc++/libgcc_s, glvnd (libGLX/libEGL/libOpenGL) or X11/xcb/
+  xkbcommon.
+- Phase 3 (`docs/validation.md`): pymlt-gpu prefix option on `perf/parallel-gpu` (`4d1b474`, a
+  local commit, not pushed). Build 1 (AppImage versions): 100 s window bit-identical to the AppImage (video and
+  `audio.wav`); full render passes all of §5 against v2, 2929 s (+1.6 %).
+- First upgrade, FFmpeg -> master `39c3d594c4`: window bit-identical again; full render 2917 s (+1.2 %), AV1
+  bitstream and `audio.wav` identical to build 1, so §5 passes.
+- zimg added (FFmpeg `zscale`, build 3) and freetype + harfbuzz + fontconfig (`drawtext`, build 4): pymlt-gpu `to709`
+  and `compare` work with the prefix's ffmpeg; the window with `--jobs 3` stays bit-identical.
+
+## Chosen here, for Daniel to confirm
+
+- zlib v1.3.1 and libxml2 v2.13.8 built from source (the AppImage took them from its build host).
+- libstdc++/libgcc_s from the host, as with the AppImage (AGENTS.md lists only driver-level host libs).
+- rnnoise and movit built with Shotcut's flags (-O0), MLT at -O3, so the first build matches; -O2 for rnnoise
+  would need the audio re-validated.
+- opus 1.6.1 without DRED/OSCE/deep PLC (no model download).
+- fontconfig 2.18.4 reads the host's `/etc/fonts` and fonts (only `drawtext` in pymlt-gpu `compare` uses it); FreeType
+  taken under its FTL licence.
+
+## Next
+
+- Local paths (`$CHANNEL`, `$WORK`) live in `CLAUDE.local.md` and `validate/local.env` (git-ignored).
+- Further upgrades, one at a time (Qt, MLT master, movit, ...), each re-validated the same way.
+- `--native` is untested (the host lacks meson, nasm, patchelf).
