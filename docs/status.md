@@ -29,6 +29,15 @@ Updated 2026-12-20.
 - fontconfig 2.18.4 reads the host's `/etc/fonts` and fonts (only `drawtext` in pymlt-gpu `compare` uses it); FreeType
   taken under its FTL licence.
 
+## Released (2026-12-20)
+
+- melty **v0.1.0**: public repo github.com/illescasDaniel/melty, release with the runtime and source tarballs and
+  SHA256SUMS. The public history starts at the v0.1.0 commit (local paths trimmed); the earlier local history is the
+  local branch `pre-release-history` (not pushed). A fresh `git clone --recurse-submodules --shallow-submodules`
+  matches every pin; the two tarball sources come with `build.sh` (`pins.sh sync`).
+- pymlt-gpu **0.3.0** on PyPI and GitHub (main fast-forwarded from `perf/parallel-gpu`): melty prefix support,
+  parallel GPU workers. `pip install pymlt-gpu==0.3.0` + `PYMLT_GPU_PREFIX` sees melty v0.1.0.
+
 ## Next
 
 - Local paths (`$CHANNEL`, `$WORK`) live in `CLAUDE.local.md` and `validate/local.env` (git-ignored).
