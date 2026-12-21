@@ -92,15 +92,13 @@ Where the slow stretch spends its time now (one worker, frames 4860-5459, `cycle
 RGBA8888, from the dropshadow edge rings, qtcrop and the first frame of each static layer); on the render thread
 the NVIDIA driver (20 % of its samples) and memcpy (18 %); swscale and decoding.
 
-## Recommendation
+## Recommendation and what was released
 
-1. **Use `MLT_DROPSHADOW_FAST=1 MLT_MOVIT_NO_INPUT_COPY=1 MLT_MOVIT_DEFERRED_READBACK=1`** for renders: -18 %,
-   bit-identical. The simplest route is for pymlt-gpu to set them in the workers' environment (a small pymlt-gpu
-   release with a melty release pinning this MLT), or to make them the default in the fork (`=0` turns one off).
-   p8's exactness depends on Qt 6.10.3 internals: after any Qt bump, render once with
+1. **p3, p5 and p8 are MLT's default behaviour since melty v0.1.3** (fork branch `perf/speed`; their flags are
+   gone): -18 %, bit-identical. p8's exactness depends on Qt 6.10.3 internals: after any Qt bump, render once with
    `MLT_DROPSHADOW_FAST_VERIFY=1` and check the log for `dropshadow-fast verify: MISMATCH`.
-2. **Leave p1, p6, p7 and p9 out** of a release (keep the branches): no gain. They are in `develop` but inert
-   unless their variable is set; dropping them would keep the fork's diff small.
+2. **p1, p6, p7 and p9 are not in the release**: no gain. They stay, with their flags, on the fork's `develop`
+   (which the env-var names in the tables above refer to).
 3. **Keep `--jobs 3`.** VRAM, not CPU, caps the worker count.
 4. **For 2x, pixels have to change** (§5 tolerances instead of bit-identity): draw the rounded-rect crop and the
    shadow on the GPU as a movit effect, so the Qt filters and their GPU → CPU → GPU round trips leave the chain.

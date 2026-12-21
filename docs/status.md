@@ -42,10 +42,10 @@ Updated 2026-12-20.
 
 ## Next
 
-- **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: MLT pinned to the fork's `develop` (opt-in patches,
-  all off by default). Best bit-identical setting `MLT_DROPSHADOW_FAST=1 MLT_MOVIT_NO_INPUT_COPY=1
-  MLT_MOVIT_DEFERRED_READBACK=1`: 54 s window 162 -> 133.4 s (-18 %, 1.21x). Released as melty v0.1.3 (fork `develop`
-  pushed); pymlt-gpu 0.6.0 sets the three variables for melt (`=0` turns one off). Next: crop and shadow on the GPU
+- **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: the three winning patches (no input copy, deferred 420
+  conversion, dropshadow fast path) are now MLT's default behaviour, no flags (fork branch `perf/speed`, pushed; the
+  fork's `develop` keeps all experiments as opt-in flags): 54 s window 162 -> ~133 s (-18 %, 1.21x), bit-identical.
+  Released as melty v0.1.3, installed by pymlt-gpu 0.6.0. Next: crop and shadow on the GPU
   (pixels change, §5 tolerances), and similar experiments.
 - CPU profile done (`docs/profile.md`). MLT now pinned to `perf/shadow-cache` `55901d3f` (dropshadow cache: window
   396 -> 348 s, bit-identical); FFmpeg built unstripped. Released as melty v0.1.2 (MLT branch pushed;

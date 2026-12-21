@@ -21,4 +21,4 @@ qtbase             git      v6.10.3              7ddbc87d8e14ce51d2957ea72d0a607
 qtsvg              git      v6.10.3              77765f981c067cec8f250e13688e5be75ee94a1b  https://github.com/qt/qtsvg.git
 rnnoise            git      0.4.1-70f1d256ac     70f1d256acd4b34a572f999a05c87bf00b67730d  https://github.com/xiph/rnnoise.git                     main
 rnnoise-model      tarball  0a8755f8e2           0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37  https://media.xiph.org/rnnoise/models/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz
-mlt                git      7.43.0-develop-00b20433 00b204336162fd669d4a70916825fc071b4f0b6a https://github.com/illescasDaniel/mlt.git          develop
+mlt                git      7.43.0-speed-26240b6e 26240b6ee400e2682af43ac8013acbbf0688018f https://github.com/illescasDaniel/mlt.git          perf/speed

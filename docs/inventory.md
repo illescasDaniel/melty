@@ -152,7 +152,9 @@ The system's own packages, for reference (CachyOS, 2026-12-20): mlt 7.42.0, qt6-
 
 - github.com/illescasDaniel/mlt, branch `perf/qt-bbox`: `4d685c4f` on `c2eb2397`. Since 2026-12-20 melty pins
   `perf/shadow-cache` (`55901d3f`, on `perf/qt-bbox`: dropshadow cache, direct same-format copy; `docs/profile.md`),
-  and since v0.1.3 `develop` (`00b20433`, on `perf/shadow-cache`: opt-in speed patches, `docs/perf-experiments.md`).
+  and since v0.1.3 `perf/speed` (`26240b6e`, on `perf/shadow-cache`: no input copy into movit, deferred 420
+  conversion, dropshadow fast path, all always on; `docs/perf-experiments.md`). The fork's `develop` keeps every
+  experiment of that night as opt-in flags.
 - `c2eb2397` is `v7.42.0-73` (2026-11-27). Its module metadata matches the AppImage's 7.43.0 exactly, but it is **not
   the AppImage's exact snapshot**: Shotcut built from master on its own build day.
 - The patch makes qtcrop and dropshadow work only on the layer's area, and it is bit-exact: 144 cases, plus the GPU
