@@ -28,8 +28,10 @@ Updated 2026-12-20.
 - fontconfig 2.18.4 reads the host's `/etc/fonts` and fonts (only `drawtext` in pymlt-gpu `compare` uses it); FreeType
   taken under its FTL licence.
 
-## Released (2026-12-20)
+## Released (2026-12-20/21)
 
+- melty **v0.1.3** (MLT `perf/speed`: no input copy, deferred 420 conversion, dropshadow fast path, always on: 54 s
+  window 162 -> 135 s, bit-identical), installed by pymlt-gpu **0.6.0** (local uv tool install upgraded, v0.1.2 trashed).
 - melty **v0.1.2** (dropshadow shadow cache: 100 s window 396 -> 348 s, bit-identical; FFmpeg unstripped), **v0.1.1**
   (rnnoise and movit at -O2, audio pass 2.3x faster, output bit-identical) and **v0.1.0**: public repo
   github.com/illescasDaniel/melty, releases with the runtime and source tarballs and
