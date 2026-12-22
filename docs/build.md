@@ -119,3 +119,11 @@ release prefix nor `dist/` is touched. FFmpeg, movit and Qt are not instrumented
 - With `detect_leaks=1` every melt run reports about 700 bytes (`mlt_profile_clone` in melt, FFmpeg stream metadata), with
   or without our filters.
 - After changing pins or rebuilding the release, `trash build/sanitize` first, so the copy is made again.
+
+`./build.sh --sanitize-thread` does the same with ThreadSanitizer, in `out/prefix-sanitize-thread` / `build/sanitize-thread`:
+
+- No NVENC: libnvcuvid starts threads that TSan does not know, and melt crashes inside libtsan. So not through pymlt-gpu:
+  run `melt` on the `work/*.video.mlt` of an earlier render with a CPU encoder (`-consumer qglsl 0=avformat:out.mkv
+  0.vcodec=ffv1 0.pix_fmt=yuv420p10le 0.mlt_image_format=yuv420p10 real_time=-1 terminate_on_pause=1`).
+- `TSAN_OPTIONS=exitcode=0:history_size=4:log_path=...`. Qt, FFmpeg and the driver are not instrumented, so their own
+  locking is invisible and they report false races; look only at reports whose accesses are in `framework/` or `modules/`.

@@ -4,8 +4,9 @@
 #
 #   ./build.sh                 in the pinned podman container (Debian 13), into out/prefix, then dist/ tarballs
 #   ./build.sh --native        on this host instead, into out/prefix-native (quick iteration; no tarballs)
-#   ./build.sh --sanitize      test build in out/prefix-sanitize: MLT with ASan and UBSan, the rest copied from the
-#                              last container build (docs/build.md); no tarballs
+#   ./build.sh --sanitize      test build in out/prefix-sanitize: MLT with ASan and UBSan (--sanitize-thread: with TSan, in
+#                              out/prefix-sanitize-thread), the rest copied from the last container build (docs/build.md);
+#                              no tarballs
 #   options:
 #     --target NAME            build only component NAME (and what it needs), e.g. --target mlt
 #     --clean                  wipe the work tree and the prefix first (a release build should start clean)
@@ -17,11 +18,12 @@
 set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$ROOT"
-native=0 sanitize=0 target="" clean=0 rebuild_image=0 dist=1 jobs=""
+native=0 sanitize="" target="" clean=0 rebuild_image=0 dist=1 jobs=""
 while [ $# -gt 0 ]; do
   case $1 in
     --native) native=1; dist=0 ;;
-    --sanitize) sanitize=1; dist=0 ;;
+    --sanitize) sanitize=address,undefined; dist=0 ;;
+    --sanitize-thread) sanitize=thread; dist=0 ;;
     --target) target=$2; shift ;;
     --clean) clean=1 ;;
     --rebuild-image) rebuild_image=1 ;;
@@ -32,7 +34,7 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-if [ $sanitize = 1 ] && [ $native = 1 ]; then echo "build.sh: --sanitize is a container build" >&2; exit 1; fi
+if [ -n "$sanitize" ] && [ $native = 1 ]; then echo "build.sh: --sanitize is a container build" >&2; exit 1; fi
 
 log() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
@@ -61,9 +63,10 @@ if [ $native = 1 ]; then
 else
   WORK=$ROOT/build/container PREFIX=$ROOT/out/prefix
   base_work=$WORK base_prefix=$PREFIX
-  if [ $sanitize = 1 ]; then
-    WORK=$ROOT/build/sanitize PREFIX=$ROOT/out/prefix-sanitize
-    cmake_args+=(-DMELTY_SANITIZE=ON)
+  if [ -n "$sanitize" ]; then
+    s=sanitize; [ "$sanitize" != thread ] || s=sanitize-thread
+    WORK=$ROOT/build/$s PREFIX=$ROOT/out/prefix-$s
+    cmake_args+=(-DMELTY_SANITIZE=$sanitize)
   fi
   IMAGE=melty-build:$(sha256sum container/Containerfile | cut -c1-12)
   if [ $rebuild_image = 1 ] || ! podman image exists "$IMAGE"; then
@@ -71,7 +74,7 @@ else
     podman build -t "$IMAGE" -f container/Containerfile container
   fi
   if [ $clean = 1 ]; then for d in "$WORK" "$PREFIX"; do if [ -e "$d" ]; then trash "$d"; fi; done; fi
-  if [ $sanitize = 1 ] && [ ! -e "$WORK" ]; then
+  if [ -n "$sanitize" ] && [ ! -e "$WORK" ]; then
     # Work tree and prefix are copied together: the stamps in one say what is installed in the other.
     [ -e "$base_work/work" ] && [ -x "$base_prefix/bin/melt" ] \
       || { echo "build.sh --sanitize: run ./build.sh first (it starts from that build)" >&2; exit 1; }

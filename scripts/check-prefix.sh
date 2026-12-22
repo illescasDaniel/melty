@@ -11,7 +11,7 @@ HOST_RE+='|libstdc\+\+\.so\.6|libgcc_s\.so\.1'
 HOST_RE+='|libGL\.so\.1|libGLX\.so\.0|libOpenGL\.so\.0|libEGL\.so\.1|libGLdispatch\.so\.0'
 HOST_RE+='|libX11\.so\.6|libX11-xcb\.so\.1|libXext\.so\.6|libxcb(-[a-z0-9-]+)?\.so\.[0-9]+|libxkbcommon(-x11)?\.so\.0)$'
 # A sanitizer build (build.sh --sanitize) also takes GCC's sanitizer runtimes from the host.
-[[ $(basename "$P") == prefix-sanitize || -n ${MELTY_SANITIZE:-} ]] && HOST_RE="${HOST_RE%)\$}|libasan\.so\.8|libubsan\.so\.1)\$"
+[[ $(basename "$P") == prefix-sanitize* || -n ${MELTY_SANITIZE:-} ]] && HOST_RE="${HOST_RE%)\$}|libasan\.so\.8|libubsan\.so\.1|libtsan\.so\.2)\$"
 is_elf() { [ -f "$1" ] && [ ! -L "$1" ] && [ "$(head -c4 "$1" | od -An -c | tr -d ' ')" = '177ELF' ]; }
 bad=0 n=0
 declare -A hostlibs=()

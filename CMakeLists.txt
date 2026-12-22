@@ -17,7 +17,7 @@ set(MELTY_JOBS "" CACHE STRING "Parallel jobs (default: all CPUs)")
 if(NOT MELTY_JOBS)
   cmake_host_system_information(RESULT MELTY_JOBS QUERY NUMBER_OF_LOGICAL_CORES)
 endif()
-option(MELTY_SANITIZE "Build MLT with ASan and UBSan (./build.sh --sanitize; a test build, never released)" OFF)
+set(MELTY_SANITIZE "" CACHE STRING "Test build, never released: MLT with these sanitizers (address,undefined or thread; ./build.sh --sanitize)")
 set(R ${CMAKE_SOURCE_DIR})
 set(P ${MELTY_PREFIX})
 set(J ${MELTY_JOBS})
@@ -278,10 +278,10 @@ endforeach()
 set(MLT_REL "-O3 -DNDEBUG")
 set(MLT_SAN "")
 if(MELTY_SANITIZE)
-  # USE_MLT_POOL=0: plain allocations, so ASan sees every frame buffer (MLT's pool recycles them and rounds them up).
-  set(MLT_REL "-O1 -g -DNDEBUG -fno-omit-frame-pointer -fsanitize=address,undefined -DUSE_MLT_POOL=0")
+  # USE_MLT_POOL=0: plain allocations, so the sanitizer sees every frame buffer (MLT's pool recycles them).
+  set(MLT_REL "-O1 -g -DNDEBUG -fno-omit-frame-pointer -fsanitize=${MELTY_SANITIZE} -DUSE_MLT_POOL=0")
   foreach(k EXE SHARED MODULE)
-    list(APPEND MLT_SAN "-DCMAKE_${k}_LINKER_FLAGS=-fsanitize=address,undefined")
+    list(APPEND MLT_SAN "-DCMAKE_${k}_LINKER_FLAGS=-fsanitize=${MELTY_SANITIZE}")
   endforeach()
 endif()
 melty_component(mlt DEPS ffmpeg libxml2 movit qtbase qtsvg rnnoise fftw
@@ -304,7 +304,7 @@ add_custom_target(fixup ALL
   COMMENT "fixup: RUNPATH, qt.conf, licences, VERSION"
   VERBATIM)
 add_custom_target(check ALL
-  COMMAND ${CMAKE_COMMAND} -E env MELTY_SANITIZE=$<$<BOOL:${MELTY_SANITIZE}>:1> bash ${R}/scripts/check-prefix.sh ${P} ${CMAKE_BINARY_DIR}/ldd-report-container.txt
+  COMMAND ${CMAKE_COMMAND} -E env MELTY_SANITIZE=${MELTY_SANITIZE} bash ${R}/scripts/check-prefix.sh ${P} ${CMAKE_BINARY_DIR}/ldd-report-container.txt
   VERBATIM)
 add_dependencies(fixup ${ALL})
 add_dependencies(check fixup)

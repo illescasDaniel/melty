@@ -48,7 +48,9 @@ Updated 2026-12-22.
 ## Next
 
 - **Sanitizers (2026-12-22, on `develop`)**: `./build.sh --sanitize` (ASan + UBSan on MLT); windows clean and identical to
-  v0.2.0 (end of `docs/validation.md`). Open: clamp absurd shadow offsets in the fork, a ThreadSanitizer run.
+  v0.2.0; `--sanitize-thread` (TSan): no race in MLT (end of `docs/validation.md`). Open: clamp absurd shadow offsets.
+- **Known bug, not fixed**: a render piece starting after a clip's last frame gives white frames, or crashes with ProRes 4444
+  (`docs/validation.md`, last section).
 
 - **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: the three winning patches (no input copy, deferred 420
   conversion, dropshadow fast path) are now MLT's default behaviour, no flags (fork branch `perf/speed`, pushed; the

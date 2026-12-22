@@ -140,3 +140,25 @@ UBSan also reports three `member access within null pointer` in upstream code (`
 `producer_xml.c:2236`, `filter_avcolour_space.c:164`): MLT's cast macros (`&(p)->parent`, offset 0) on a NULL. Harmless.
 
 Not covered: data races (needs a ThreadSanitizer build), several workers, a full render.
+
+### ThreadSanitizer (2026-12-22, same MLT)
+
+Three windows with a CPU encoder (ffv1): 4860-4879 and 5400-5439 of the `gpu-layers.py` project, 4860-4879 of the original.
+**No race with an access in MLT or our patches**, the deferred 420 conversion and the buffers handed to movit included. What
+it reports is inside Qt's thread pool, FFmpeg (buffer reference counts, the ffv1 encoder) and the NVIDIA driver, none of
+them instrumented; and two threads melt does not join before it exits.
+
+## Known bug: a render piece that starts after a clip's last frame (found 2026-12-22, not fixed)
+
+A producer longer than its file holds the last frame, but only if that melt has already decoded it. A melt that starts in
+the hold (a pymlt-gpu piece, a still) gets nothing from the avformat producer, and MLT substitutes its test image:
+
+- **White frames** instead of the held one, with exit code 0 (HEVC clip).
+- **A crash** with a ProRes 4444 clip (SIGSEGV in `make_input_copy`; three core dumps from meltor on v0.2.0). ASan: a read of
+  8294400 bytes from a 4147200-byte buffer. `deinterlace_yadif` (`xine/filter_deinterlace.c`) asks for the current image as
+  yuv422, then passes the same `format` variable for the next frame's image, which comes back rgba; movit then reads the
+  yuv422 image as rgba. The code is upstream's, and upstream master still has it.
+
+A separate `next_format` variable there stops the crash (checked with ASan), but the frame is then white too. The real fix is
+for the avformat producer to go back to the last frame when it starts past the end. Until then a producer must end on its
+file's last frame (meltor does this).
