@@ -49,7 +49,7 @@ Updated 2026-12-20.
   fork's `develop` keeps all experiments as opt-in flags): 54 s window 162 -> ~133 s (-18 %, 1.21x), bit-identical.
   Released as melty v0.1.3, installed by pymlt-gpu 0.6.0.
 - **Crop and shadow on the GPU (2026-12-22, end of `docs/perf-experiments.md`)**: `movit.rounded_shadow`, on `develop`
-  only (MLT fork `perf/gpu-layers` `245acd2d`, not pushed, not released): window 120 -> 80 s (1.5x), about 60 dB
+  only (MLT fork `perf/gpu-layers` `245acd2d`, pushed, not released): window 120 -> 80 s (1.5x), about 60 dB
   before the encoder. Next: accept the picture, full ccdv-f render, release, then have pymlt-gpu write the filter
   instead of `qtcrop` + `dropshadow`.
 - CPU profile done (`docs/profile.md`). MLT now pinned to `perf/shadow-cache` `55901d3f` (dropshadow cache: window
