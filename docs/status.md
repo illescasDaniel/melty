@@ -47,8 +47,11 @@ Updated 2026-12-20.
 - **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: the three winning patches (no input copy, deferred 420
   conversion, dropshadow fast path) are now MLT's default behaviour, no flags (fork branch `perf/speed`, pushed; the
   fork's `develop` keeps all experiments as opt-in flags): 54 s window 162 -> ~133 s (-18 %, 1.21x), bit-identical.
-  Released as melty v0.1.3, installed by pymlt-gpu 0.6.0. Next: crop and shadow on the GPU
-  (pixels change, §5 tolerances), and similar experiments.
+  Released as melty v0.1.3, installed by pymlt-gpu 0.6.0.
+- **Crop and shadow on the GPU (2026-12-22, end of `docs/perf-experiments.md`)**: `movit.rounded_shadow`, on `develop`
+  only (MLT fork `perf/gpu-layers` `245acd2d`, not pushed, not released): window 120 -> 80 s (1.5x), about 60 dB
+  before the encoder. Next: accept the picture, full ccdv-f render, release, then have pymlt-gpu write the filter
+  instead of `qtcrop` + `dropshadow`.
 - CPU profile done (`docs/profile.md`). MLT now pinned to `perf/shadow-cache` `55901d3f` (dropshadow cache: window
   396 -> 348 s, bit-identical); FFmpeg built unstripped. Released as melty v0.1.2 (MLT branch pushed;
   pymlt-gpu 0.5.1 installs it; the local uv tool install uses both, v0.1.0/v0.1.1 trashed). Remaining CPU work (premultiplied dropshadow, ProRes swscale, async read-back) needs §5 tolerances

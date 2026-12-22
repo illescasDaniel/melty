@@ -106,3 +106,39 @@ the NVIDIA driver (20 % of its samples) and memcpy (18 %); swscale and decoding.
    premultiplied path through Qt) look like a few percent each.
 
 Not done: the full ccdv-f render and the 100 s window were not re-timed with the best setting.
+
+# Rounded crop and shadow on the GPU (2026-12-22)
+
+`movit.rounded_shadow` (MLT fork, branch `perf/gpu-layers`, `245acd2d`) replaces a `qtcrop` + `dropshadow` pair. The
+crop is computed per pixel in the shader; the shadow is a small one-channel texture blurred on the CPU with the same
+algorithm as Qt's (`expblur`) and uploaded only when the geometry changes. The layer stays in the movit chain: no
+read-back, no Qt, no second upload. `validate/gpu-layers.py IN.mlt OUT.mlt` rewrites a project (36 pairs in ccdv-f).
+
+Same 54 s window as above, `--jobs 3`. **pymlt-gpu is 0.7.0 here, itself faster than the 0.6.0 used above**, so the
+baseline was measured again; don't compare with the tables above.
+
+| | Wall s (two runs) | CPU s | Slow stretch, fps per worker | Peak VRAM |
+|---|---:|---:|---:|---:|
+| melty v0.1.3, original project | 119.2, 120.8 | 593, 592 | 6.1-6.4 | 6.9 GB (desktop included) |
+| `movit.rounded_shadow` | **79.9, 80.3** | 497, 497 | 11.3-11.6 | 6.8-7.2 GB |
+
+**1.50x on the window, 1.8x in the stretch made of these layers.**
+
+Picture, against v0.1.3:
+
+- Before the encoder (ffv1, 2 frames from each of the 18 scenes with these layers): Y 59.5-60.5 dB, U/V over 69 dB.
+  Frames without these layers are bit-identical. The difference is the 8-bit RGBA round trip (with dither) that the Qt
+  filters needed and the GPU path skips: rms 1.5 of 1023 in the layers, at most 5 away from the edges.
+- Largest differences (up to 98 of 1023, about 190 pixels per frame) are the anti-aliased corner pixels. Qt blended
+  them in gamma space, which left pixels darker than the shadow next to them; the GPU blends in linear light.
+- Encoded files: average 79.6 dB, minimum 55.6 dB, so within §5.2 (75 / 50). Audio identical. **§5.1 (Y at least
+  60 dB on every frame of a window) is not met**: 167 of 3240 frames are below, the lowest at 54.5 dB.
+- Animated, percentage, off-screen and very small rectangles were compared with the Qt pair on synthetic projects.
+
+Limits: the shadow is the rectangle's, not the layer's, so the layer must be opaque and fill the rectangle (true for
+all 36 here); no `circle`, no coloured outside.
+
+One worker alone now does 16 fps on the slow stretch and no Qt shows in its profile. What is left: decoding, the final
+yuv444p10 -> yuv420p10 conversion in swscale (encoder thread, 24 % of E-core samples), memcpy and the driver.
+
+Not done: a full ccdv-f render; 4 workers (3 already peak at about 7 of 8 GB); using the filter from pymlt-gpu.
