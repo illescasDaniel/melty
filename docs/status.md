@@ -41,6 +41,9 @@ Updated 2026-12-22.
 - pymlt-gpu **0.5.1** (installs melty v0.1.2), **0.5.0** (memory cap from RAM; installs melty v0.1.1), **0.4.0** (`setup` downloads melty and makes it the
   default runtime) and **0.3.0** on PyPI and GitHub (main fast-forwarded from `perf/parallel-gpu`): melty prefix support,
   parallel GPU workers. `pip install pymlt-gpu==0.3.0` + `PYMLT_GPU_PREFIX` sees melty v0.1.0.
+- melty **v0.2.0** (2026-12-22; GPU rounded shadow, SVT-AV1, NVENC headers 13.0, driver 570+). Checked from the release
+  tarball: the ccdv-f window in 85 s (hash `bfd5026ac0f2`), `validate/hdr10.sh` OK, pymlt-gpu's 6 HDR10 render tests, and
+  a 10 s `--youtube` sample of ccdv-f. pymlt-gpu 0.8.0 installs it (tag pushed; PyPI through its Release workflow).
 
 ## Next
 
@@ -48,11 +51,11 @@ Updated 2026-12-22.
   conversion, dropshadow fast path) are now MLT's default behaviour, no flags (fork branch `perf/speed`, pushed; the
   fork's `develop` keeps all experiments as opt-in flags): 54 s window 162 -> ~133 s (-18 %, 1.21x), bit-identical.
   Released as melty v0.1.3, installed by pymlt-gpu 0.6.0.
-- **Crop and shadow on the GPU (2026-12-22, end of `docs/perf-experiments.md`)**: `movit.rounded_shadow`, on `develop`, for
+- **Crop and shadow on the GPU (2026-12-22, end of `docs/perf-experiments.md`)**: `movit.rounded_shadow`, released in
   v0.2.0 (MLT fork `perf/gpu-layers` `245acd2d`, pushed): window 120 -> 80 s (1.5x), about 60 dB before the encoder.
   pymlt-gpu 0.8.0 (branch `feat/gpu-shadow`, on `feat/hdr10-pq`) swaps the filter in when it renders, so projects don't
   change. A full ccdv-f render with it is not done.
-- **HDR10 output (2026-12-22)**: on `develop`, for v0.2.0. SVT-AV1 v4.3.0 (`libsvtav1`) and NVENC headers 12.0 -> 13.0, so
+- **HDR10 output (2026-12-22)**: released in v0.2.0. SVT-AV1 v4.3.0 (`libsvtav1`) and NVENC headers 12.0 -> 13.0, so
   `libsvtav1` and `hevc_nvenc` write the mastering-display and MaxCLL/MaxFALL metadata (`docs/build.md`, HDR10; results in
   `docs/validation.md`). **Minimum NVIDIA driver 520.56.06 -> 570.0 for every NVENC encode.**
 - CPU profile done (`docs/profile.md`). MLT now pinned to `perf/shadow-cache` `55901d3f` (dropshadow cache: window
