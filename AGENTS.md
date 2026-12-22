@@ -31,8 +31,7 @@ AppImage that pymlt-gpu runs today. Owner: Daniel (github.com/illescasDaniel). S
   cleanly; MLT from Daniel's fork github.com/illescasDaniel/mlt, branch `perf/qt-bbox` (local clone
   a local clone). Then upgrade one component at a time, FFmpeg to our master commit first, re-validating
   after each.
-- **Extras (D7):** dav1d yes; no x264/x265/aom. SVT-AV1 was a no too; added 2026-12-22 for HDR10 output (branch
-  `feat/hdr10-ffmpeg`), for Daniel to confirm.
+- **Extras (D7):** dav1d yes; no x264/x265/aom. SVT-AV1 was a no too; added 2026-12-22 for HDR10 output.
 - **Acceptance (D8):** `docs/proposal.md` §5 as written.
 - **GitHub (D10):** public at github.com/illescasDaniel/melty since v0.1.0 (2026-12-20). Push, tag or publish a
   release only when Daniel says so.

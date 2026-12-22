@@ -141,4 +141,7 @@ all 36 here); no `circle`, no coloured outside.
 One worker alone now does 16 fps on the slow stretch and no Qt shows in its profile. What is left: decoding, the final
 yuv444p10 -> yuv420p10 conversion in swscale (encoder thread, 24 % of E-core samples), memcpy and the driver.
 
-Not done: a full ccdv-f render; 4 workers (3 already peak at about 7 of 8 GB); using the filter from pymlt-gpu.
+pymlt-gpu 0.8.0 replaces the pairs itself while rendering (`pymlt_gpu/shadows.py`; it checks that the source is opaque and
+fills the rectangle). The unmodified ccdv-f project gives the same frames as the converted one (hash `bfd5026ac0f2`).
+
+Not done: a full ccdv-f render; 4 workers (3 already peak at about 7 of 8 GB).
