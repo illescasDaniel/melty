@@ -122,3 +122,21 @@ Clean container build, check OK.
 - Regression, ccdv-f frames 4860-5459, `--jobs 2`, against the previous build (same MLT `245acd2d`, headers 12.0): 600 of
   600 decoded AV1 frames bit-identical, `audio.wav` and final audio identical, 58 s vs 60 s. The headers don't change
   the `av1_nvenc` output. The 100 s window and the full project were not rendered again.
+
+## Sanitizers: MLT with ASan and UBSan (2026-12-22, MLT `245acd2d`)
+
+`./build.sh --sanitize` (`docs/build.md`), one worker. No ASan error in any run, and nothing from UBSan in our patches
+with real values.
+
+| Run | Covers | Result |
+|---|---|---|
+| ccdv-f 4860-4919 | qtcrop + dropshadow, input buffers handed to movit, deferred 420 | clean; decoded frames identical to v0.2.0's |
+| same, `gpu-layers.py` project | `movit.rounded_shadow` | clean |
+| 5400-5639, same project | longer window | clean |
+| CPU only: static, moving, tiny, negative blur | qtcrop + dropshadow | clean; `MLT_DROPSHADOW_FAST_VERIFY=1` matched on the one frame it compared |
+| CPU only: shadow offset 1e10 px | absurd values | signed overflow, `filter_dropshadow.cpp:629` (the margin); `movit.rounded_shadow` computes it the same way. Not fixed |
+
+UBSan also reports three `member access within null pointer` in upstream code (`mlt_playlist.c:481`,
+`producer_xml.c:2236`, `filter_avcolour_space.c:164`): MLT's cast macros (`&(p)->parent`, offset 0) on a NULL. Harmless.
+
+Not covered: data races (needs a ThreadSanitizer build), several workers, a full render.

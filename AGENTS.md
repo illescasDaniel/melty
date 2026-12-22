@@ -35,6 +35,7 @@ AppImage that pymlt-gpu runs today. Owner: Daniel (github.com/illescasDaniel). S
 - **Acceptance (D8):** `docs/proposal.md` §5 as written.
 - **GitHub (D10):** public at github.com/illescasDaniel/melty since v0.1.0 (2026-12-20). Push, tag or publish a
   release only when Daniel says so.
+- **Branches (2026-12-22):** changes are made on `develop`; they go to `main` only once tested and working.
 
 ## Phases
 

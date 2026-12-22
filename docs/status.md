@@ -47,6 +47,9 @@ Updated 2026-12-22.
 
 ## Next
 
+- **Sanitizers (2026-12-22, on `develop`)**: `./build.sh --sanitize` (ASan + UBSan on MLT); windows clean and identical to
+  v0.2.0 (end of `docs/validation.md`). Open: clamp absurd shadow offsets in the fork, a ThreadSanitizer run.
+
 - **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: the three winning patches (no input copy, deferred 420
   conversion, dropshadow fast path) are now MLT's default behaviour, no flags (fork branch `perf/speed`, pushed; the
   fork's `develop` keeps all experiments as opt-in flags): 54 s window 162 -> ~133 s (-18 %, 1.21x), bit-identical.

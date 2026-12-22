@@ -17,6 +17,7 @@ set(MELTY_JOBS "" CACHE STRING "Parallel jobs (default: all CPUs)")
 if(NOT MELTY_JOBS)
   cmake_host_system_information(RESULT MELTY_JOBS QUERY NUMBER_OF_LOGICAL_CORES)
 endif()
+option(MELTY_SANITIZE "Build MLT with ASan and UBSan (./build.sh --sanitize; a test build, never released)" OFF)
 set(R ${CMAKE_SOURCE_DIR})
 set(P ${MELTY_PREFIX})
 set(J ${MELTY_JOBS})
@@ -274,9 +275,18 @@ set(MLT_OFF "")
 foreach(m IN LISTS MLT_MODS_OFF)
   list(APPEND MLT_OFF -DMOD_${m}=OFF)
 endforeach()
+set(MLT_REL "-O3 -DNDEBUG")
+set(MLT_SAN "")
+if(MELTY_SANITIZE)
+  # USE_MLT_POOL=0: plain allocations, so ASan sees every frame buffer (MLT's pool recycles them and rounds them up).
+  set(MLT_REL "-O1 -g -DNDEBUG -fno-omit-frame-pointer -fsanitize=address,undefined -DUSE_MLT_POOL=0")
+  foreach(k EXE SHARED MODULE)
+    list(APPEND MLT_SAN "-DCMAKE_${k}_LINKER_FLAGS=-fsanitize=address,undefined")
+  endforeach()
+endif()
 melty_component(mlt DEPS ffmpeg libxml2 movit qtbase qtsvg rnnoise fftw
   CONFIGURE cmake -S @SRC@ -B @BLD@ ${CMAKE_COMMON}
-    "-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG" "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG"
+    "-DCMAKE_C_FLAGS_RELEASE=${MLT_REL}" "-DCMAKE_CXX_FLAGS_RELEASE=${MLT_REL}" ${MLT_SAN}
     -DGPL=ON -DGPL3=OFF -DRELOCATABLE=ON -DBUILD_TESTING=OFF -DBUILD_DOCS=OFF -DCLANG_FORMAT=OFF
     -DBUILD_TESTS_WITH_QT6=OFF -DUSE_LADSPA=OFF -DUSE_LV2=OFF -DUSE_VST2=OFF -DUSE_AVDEVICE=ON
     -DMOD_AVFORMAT=ON -DMOD_MOVIT=ON -DMOD_QT6=ON -DMOD_RNNOISE=ON -DMOD_XML=ON -DMOD_NORMALIZE=ON -DMOD_XINE=ON
@@ -294,7 +304,7 @@ add_custom_target(fixup ALL
   COMMENT "fixup: RUNPATH, qt.conf, licences, VERSION"
   VERBATIM)
 add_custom_target(check ALL
-  COMMAND bash ${R}/scripts/check-prefix.sh ${P} ${CMAKE_BINARY_DIR}/ldd-report-container.txt
+  COMMAND ${CMAKE_COMMAND} -E env MELTY_SANITIZE=$<$<BOOL:${MELTY_SANITIZE}>:1> bash ${R}/scripts/check-prefix.sh ${P} ${CMAKE_BINARY_DIR}/ldd-report-container.txt
   VERBATIM)
 add_dependencies(fixup ${ALL})
 add_dependencies(check fixup)

@@ -104,3 +104,18 @@ with `ldd`, and no absolute RUNPATH.
 - zimg 3.0.6 has a nested submodule (googletest, tests only); `pins.sh` initialises nested submodules shallow.
 - `build.sh --native` needs meson, nasm and patchelf, which this host (CachyOS) doesn't have installed; only the
   container path has been run so far.
+
+## Sanitizer build (2026-12-22)
+
+`./build.sh --sanitize` builds MLT (framework, melt and our modules) with ASan and UBSan into `out/prefix-sanitize`,
+starting from a copy of the last container build, so only MLT is compiled. Work tree: `build/sanitize`; neither the
+release prefix nor `dist/` is touched. FFmpeg, movit and Qt are not instrumented.
+
+- `USE_MLT_POOL=0`: MLT's pool recycles frame buffers and rounds their size up, which would hide overflows from ASan.
+- libasan and libubsan come from the host (GCC's runtimes; the `check-prefix.sh` exception is for this prefix only).
+- Run with `ASAN_OPTIONS=protect_shadow_gap=0:detect_leaks=0:log_path=...` (`protect_shadow_gap=0` is for the NVIDIA
+  driver) and `UBSAN_OPTIONS=print_stacktrace=1`. An ASan error stops melt; UBSan only logs `runtime error`.
+- `-fsanitize=undefined` does not include float-to-int overflow, and ASan does not see data races.
+- With `detect_leaks=1` every melt run reports about 700 bytes (`mlt_profile_clone` in melt, FFmpeg stream metadata), with
+  or without our filters.
+- After changing pins or rebuilding the release, `trash build/sanitize` first, so the copy is made again.
