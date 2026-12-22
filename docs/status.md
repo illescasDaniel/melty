@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-20.
+Updated 2026-12-22.
 
 ## Done
 
@@ -52,6 +52,11 @@ Updated 2026-12-20.
   only (MLT fork `perf/gpu-layers` `245acd2d`, pushed, not released): window 120 -> 80 s (1.5x), about 60 dB
   before the encoder. Next: accept the picture, full ccdv-f render, release, then have pymlt-gpu write the filter
   instead of `qtcrop` + `dropshadow`.
+- **HDR10 output (2026-12-22)**: branch `feat/hdr10-ffmpeg` only, not pushed, not released. SVT-AV1 v4.3.0 (`libsvtav1`) and
+  NVENC headers 12.0 -> 13.0, so `libsvtav1` and `hevc_nvenc` write the mastering-display and MaxCLL/MaxFALL metadata
+  (`docs/build.md`, HDR10; results in `docs/validation.md`). **Minimum NVIDIA driver 520.56.06 -> 570.0 for every NVENC
+  encode.** Next: Daniel accepts the driver floor and SVT-AV1 (D7 said no), release, then pymlt-gpu moves
+  `MELTY_TESTED` and drops the "needs a PATH ffmpeg" notes.
 - CPU profile done (`docs/profile.md`). MLT now pinned to `perf/shadow-cache` `55901d3f` (dropshadow cache: window
   396 -> 348 s, bit-identical); FFmpeg built unstripped. Released as melty v0.1.2 (MLT branch pushed;
   pymlt-gpu 0.5.1 installs it; the local uv tool install uses both, v0.1.0/v0.1.1 trashed). Remaining CPU work (premultiplied dropshadow, ProRes swscale, async read-back) needs §5 tolerances

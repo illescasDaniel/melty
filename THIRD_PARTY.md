@@ -17,6 +17,7 @@ is in `versions.lock` and the prefix's `VERSION`.
 | rnnoise (code and model data) | BSD-3-Clause | github.com/xiph/rnnoise; model media.xiph.org/rnnoise/models (sha256-pinned) | `lib/librnnoise*` |
 | libopus | BSD-3-Clause | github.com/xiph/opus | `lib/libopus*` |
 | dav1d | BSD-2-Clause | code.videolan.org/videolan/dav1d | `lib/libdav1d*` |
+| SVT-AV1 | BSD-3-Clause-Clear + Alliance for Open Media Patent License 1.0; includes code from libaom (BSD-2-Clause), fastfeat (BSD-3-Clause) and safestringlib (MIT) | gitlab.com/AOMediaCodec/SVT-AV1 | `lib/libSvtAv1Enc*` (FFmpeg `libsvtav1`) |
 | libepoxy | MIT | github.com/anholt/libepoxy | `lib/libepoxy*` |
 | FFTW 3 | GPL-2.0-or-later | fftw.org release tarball (sha256-pinned) | `lib/libfftw3*` |
 | Eigen 3 | MPL-2.0 | gitlab.com/libeigen/eigen | build only (headers) |
@@ -30,6 +31,6 @@ is in `versions.lock` and the prefix's `VERSION`.
 Build-time only, from the pinned Debian 13 container (not shipped): GCC, CMake, Ninja, Meson, NASM, autotools,
 patchelf, and the headers of the libraries the host provides at run time (glvnd GL/EGL, X11/xcb, xkbcommon).
 
-Taken from the host at run time (not shipped): glibc, libstdc++/libgcc_s, the NVIDIA driver (libcuda,
+Taken from the host at run time (not shipped): glibc, libstdc++/libgcc_s, the NVIDIA driver, 570 or newer (libcuda,
 libnvidia-encode, loaded by FFmpeg at run time), glvnd libGL/libGLX/libEGL/libOpenGL, X11/xcb/xkbcommon client
 libraries and a running X server (XWayland); for FFmpeg `drawtext`, the font configuration in `/etc/fonts` and fonts.

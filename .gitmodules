@@ -2,7 +2,7 @@
 	path = sources/nv-codec-headers
 	url = https://github.com/FFmpeg/nv-codec-headers.git
 	shallow = true
-	branch = sdk/12.0
+	branch = sdk/13.0
 [submodule "sources/zlib"]
 	path = sources/zlib
 	url = https://github.com/madler/zlib.git
@@ -70,4 +70,8 @@
 [submodule "sources/fontconfig"]
 	path = sources/fontconfig
 	url = https://gitlab.freedesktop.org/fontconfig/fontconfig.git
+	shallow = true
+[submodule "sources/svt-av1"]
+	path = sources/svt-av1
+	url = https://gitlab.com/AOMediaCodec/SVT-AV1.git
 	shallow = true

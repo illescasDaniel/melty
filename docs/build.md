@@ -53,9 +53,23 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
   - **MLT**: CMake `Release` with `-O3` (CMake's default, as Shotcut).
   - FFmpeg, dav1d: their own defaults (FFmpeg `-O3`, meson `release` = `-O3`).
 - **FFmpeg** is LGPL: no `--enable-gpl/--enable-version3/--enable-nonfree`. `--disable-autodetect`, then by name:
-  pthreads, zlib, libopus, libdav1d, libzimg (zscale, since build 3), libfreetype + libharfbuzz + libfontconfig (drawtext, since build 4), ffnvcodec, cuda (the dynlink loader, not nvcc), nvenc, nvdec, cuvid, x86asm,
+  pthreads, zlib, libopus, libdav1d, libsvtav1, libzimg (zscale, since build 3), libfreetype + libharfbuzz + libfontconfig (drawtext, since build 4), ffnvcodec, cuda (the dynlink loader, not nvcc), nvenc, nvdec, cuvid, x86asm,
   runtime CPU detection. The AppImage's FFmpeg also autodetected vaapi/drm/vulkan/xlib/iconv/bzlib/lzma; our renders
   use none of them.
+- **HDR10** (since 2026-12-22): `libsvtav1` (SVT-AV1 v4.3.0, library only, its own `-O3` + LTO) and the 13.0 NVENC
+  headers. FFmpeg compiles NVENC's mastering-display and MaxCLL/MaxFALL output only with headers 13.0 or newer
+  (`NVENC_HAVE_HEVC_AND_AV1_MASTERING_METADATA`, `libavcodec/nvenc.h`); with older ones they
+  silently write none. The cost is the driver: FFmpeg refuses **every** NVENC encode, not only HDR ones, when the
+  driver is older than the headers. `av1_nvenc` is given the values too, but no metadata reaches the AV1 stream
+  (driver 620.85.02, also with the system FFmpeg 9.1), so AV1 HDR10 needs `libsvtav1`. `validate/hdr10.sh <prefix>`
+  checks a build.
+
+  | Headers | Minimum Linux driver (their README) | HDR metadata from `hevc_nvenc` |
+  |---|---|---|
+  | 12.0 (melty up to v0.1.3) | 520.56.06 | no |
+  | 12.1 / 12.2 | 530.41.03 / 550.54.14 | no |
+  | **13.0 (pinned)** | **570.0** | yes |
+  | 13.1 | 610.0 | yes; nothing else we use |
 - **Qt**: qtbase with desktop GL, xcb + GLX and EGL integrations, Widgets/Xml/OpenGL; no DBus, glib, ICU,
   fontconfig, Network, SQL, printing, tests. Bundled freetype, harfbuzz, png, jpeg, pcre2; our zlib. Plugins in
   `lib/qt6/plugins`, relocatable (Qt finds them from `libQt6Core.so`'s location), plus `bin/qt.conf`.

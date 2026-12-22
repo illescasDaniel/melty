@@ -10,7 +10,7 @@
 melty builds, entirely from pinned sources, the headless GPU video render stack that
 [pymlt-gpu](https://github.com/illescasDaniel/pymlt-gpu) runs: `melt` and MLT 7 (with
 [our Qt-module speed-up](https://github.com/illescasDaniel/mlt/tree/perf/qt-bbox)), movit, Qt 6, rnnoise, and FFmpeg
-with NVENC, Opus, dav1d, `zscale` and `drawtext`, including the `ffmpeg` and `ffprobe` tools. Everything lands in one
+with NVENC, SVT-AV1, Opus, dav1d, `zscale` and `drawtext`, including the `ffmpeg` and `ffprobe` tools. Everything lands in one
 relocatable folder that replaces the Shotcut AppImage as pymlt-gpu's runtime. Every version is ours to choose, one
 line each in [`versions.lock`](versions.lock).
 
@@ -39,11 +39,11 @@ every component.
 ## Requirements and limits
 
 - Linux x86_64, glibc 2.38 or newer (built on Debian 13).
-- From the host, as with any GPU program: libstdc++, the NVIDIA driver (NVENC, CUDA), glvnd OpenGL/EGL,
+- From the host, as with any GPU program: libstdc++, the NVIDIA driver, 570 or newer (NVENC, CUDA), glvnd OpenGL/EGL,
   X11/xcb/xkbcommon client libraries and a running X server (XWayland is fine); for `drawtext`, the fonts and
   `/etc/fonts`.
 - Built for pymlt-gpu's renders: only the MLT modules they use (core, avformat, movit, qt6, rnnoise, xml, normalize,
-  xine), no GUI, no software encoders (x264/x265/SVT-AV1/aom).
+  xine), no GUI, no x264/x265/aom.
 
 ## Build it
 
@@ -63,7 +63,7 @@ A 4K60 HLG edit (11 min) rendered by pymlt-gpu with melty against the Shotcut Ap
 frames and the audio are bit-identical (same `--jobs`); the full render passes every check of
 [docs/proposal.md](docs/proposal.md) §5 against the AppImage's export, at the same speed (+1.2 %). Method and numbers:
 [docs/validation.md](docs/validation.md); the scripts are in [`validate/`](validate/) (they need that project, so
-they are not a portable test suite).
+they are not a portable test suite), except `validate/hdr10.sh <prefix>`, which only needs the GPU.
 
 ## Docs
 

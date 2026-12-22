@@ -32,8 +32,11 @@ while read -r name version pin key; do
   [ -d "$src" ] || continue
   mkdir -p "$L/$name"
   find "$src" -maxdepth 1 \( -iname 'COPYING*' -o -iname 'LICENSE*' -o -iname 'LICENCE*' -o -iname 'COPYRIGHT*' \
-    -o -iname 'AUTHORS' \) -type f -exec cp {} "$L/$name/" \;
+    -o -iname 'PATENTS*' -o -iname 'AUTHORS' \) -type f -exec cp {} "$L/$name/" \;
   [ -d "$src/LICENSES" ] && cp -r "$src/LICENSES" "$L/$name/"
+  if [ "$name" = svt-av1 ]; then # third-party code compiled into the library
+    for d in fastfeat safestringlib; do cp "$src/third_party/$d/LICENSE" "$L/$name/LICENSE.$d"; done
+  fi
   [ -z "$(ls -A "$L/$name")" ] && [ -f "$src/README" ] && cp "$src/README" "$L/$name/"
 done < "$WORK/component-keys.txt"
 # Components whose licence is only in their source headers.

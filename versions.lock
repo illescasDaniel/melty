@@ -3,11 +3,12 @@
 # line), then commit this file together with the submodule. `./build.sh` refuses to build if they disagree.
 #
 # name             kind     version              pin (git: full commit; tarball: sha256)    url                                                     [branch]
-nv-codec-headers   git      n12.0.16.3           87f7b045326f596268b1ab12fdc5867962324e8d  https://github.com/FFmpeg/nv-codec-headers.git           sdk/12.0
+nv-codec-headers   git      n13.0.19.2           ced4f8eba3ba5dd431932cba17928f0dffdaeb2b  https://github.com/FFmpeg/nv-codec-headers.git  sdk/13.0
 zlib               git      v1.3.1               51b7f2abdade71cd9bb0e7a373ef2610ec6f9daf  https://github.com/madler/zlib.git
 libxml2            git      v2.13.8              eb0a2f2b91566384f378d870ffcd69c0a24162cc  https://github.com/GNOME/libxml2.git
 opus               git      v1.6.1               22244de5a79bd1d6d623c32e72bf1954b56235be  https://github.com/xiph/opus.git
 dav1d              git      1.5.1                42b2b24fb8819f1ed3643aa9cf2a62f03868e3aa  https://code.videolan.org/videolan/dav1d.git
+svt-av1            git      v4.3.0               e3d63405f9ba8219913a7276c2c47d10e5d022fe  https://gitlab.com/AOMediaCodec/SVT-AV1.git
 zimg               git      release-3.0.6        f819b14e8f39d1282400b0d9543e8ef73c1b2bbd  https://github.com/sekrit-twc/zimg.git
 freetype           git      VER-2-15-0           37515cf56ba3349656049edbed89ffc6f6466f2d  https://gitlab.freedesktop.org/freetype/freetype.git
 harfbuzz           git      15.2.0               ed51d202cfd0c29372d3ee056eb0dc715688a410  https://github.com/harfbuzz/harfbuzz.git

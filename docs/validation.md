@@ -110,3 +110,15 @@ Clean container build, check OK.
 - **100 s window, `--jobs 3`:** 6000/6000 decoded frames bit-identical to the AppImage reference, `audio.wav`
   identical, video pass 405 s (14.8 fps), wall 407.6 s (build 4: 414.4 s; within run-to-run noise, since the audio
   pass overlaps the GPU video pass).
+
+## HDR10 build: SVT-AV1 v4.3.0, NVENC headers 13.0.19.2 (2026-12-22, driver 620.85.02)
+
+- Container build and `scripts/check-prefix.sh` (container and host): OK. The prefix grows 158 -> 165 MB.
+- `validate/hdr10.sh out/prefix`: `libsvtav1` and `hevc_nvenc` both OK (values read back from the raw streams).
+  pymlt-gpu's own check (`hdr10._metadata_problem`, branch `feat/hdr10-pq`) returns None for both; on the previous build it
+  reports no `libsvtav1` and a `hevc_nvenc` without metadata.
+- pymlt-gpu `tests/test_hdr10_render.py` (`PYMLT_GPU_RENDER=1`, this prefix): 6 passed; `find_ffmpeg` picks the prefix's ffmpeg
+  for both encoders, not the one on `PATH`.
+- Regression, ccdv-f frames 4860-5459, `--jobs 2`, against the previous build (same MLT `245acd2d`, headers 12.0): 600 of
+  600 decoded AV1 frames bit-identical, `audio.wav` and final audio identical, 58 s vs 60 s. The headers don't change
+  the `av1_nvenc` output. The 100 s window and the full project were not rendered again.

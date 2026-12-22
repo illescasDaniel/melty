@@ -148,6 +148,14 @@ melty_component(dav1d
   BUILD ninja -C @BLD@ -j ${J}
   INSTALL ninja -C @BLD@ install)
 
+# SVT-AV1: libsvtav1, for HDR10 (PQ) files with the metadata in the AV1 stream (pymlt-gpu --youtube). Library only.
+# -O3 and LTO are its own defaults; EXCLUDE_HASH: reproducible build. SIMD with run-time CPU dispatch.
+melty_component(svt-av1
+  CONFIGURE cmake -S @SRC@ -B @BLD@ ${CMAKE_COMMON} "-DCMAKE_C_FLAGS_RELEASE=-O3 -DNDEBUG"
+    "-DCMAKE_CXX_FLAGS_RELEASE=-O3 -DNDEBUG" -DBUILD_APPS=OFF -DBUILD_TESTING=OFF -DEXCLUDE_HASH=ON
+  BUILD cmake --build @BLD@ -j ${J}
+  INSTALL cmake --install @BLD@)
+
 # zimg: zscale for pymlt-gpu's verify helpers (compare, to709). WTFPL. SIMD with run-time CPU dispatch.
 melty_component(zimg IN_SOURCE
   CONFIGURE sh -c "autoreconf -fi && ./configure --prefix=${P} --libdir=${P}/lib --enable-shared --disable-static CFLAGS='${CF}' CXXFLAGS='${CF}'"
@@ -180,11 +188,11 @@ melty_component(fontconfig IN_SOURCE DEPS freetype libxml2
 # FFmpeg: LGPL-2.1+ (no --enable-gpl/version3/nonfree). --disable-autodetect, so nothing is picked up from the
 # build host by accident; everything we use is enabled by name. --disable-debug --disable-stripping: no DWARF, but
 # the symbol tables stay, so perf names the functions inside FFmpeg (same code, a few MB larger).
-melty_component(ffmpeg DEPS nv-codec-headers zlib opus dav1d zimg freetype harfbuzz fontconfig
+melty_component(ffmpeg DEPS nv-codec-headers zlib opus dav1d svt-av1 zimg freetype harfbuzz fontconfig
   CONFIGURE @SRC@/configure --prefix=${P} --libdir=${P}/lib --shlibdir=${P}/lib
     --enable-shared --disable-static --disable-doc --disable-ffplay --disable-debug --disable-stripping
     --disable-autodetect --enable-pthreads --enable-runtime-cpudetect --enable-x86asm
-    --enable-zlib --enable-libopus --enable-libdav1d --enable-libzimg
+    --enable-zlib --enable-libopus --enable-libdav1d --enable-libsvtav1 --enable-libzimg
     --enable-libfreetype --enable-libharfbuzz --enable-libfontconfig
     --enable-ffnvcodec --enable-cuda --enable-nvenc --enable-nvdec --enable-cuvid
     "--extra-cflags=-I${P}/include ${MAP}" "--extra-ldflags=-L${P}/lib"
