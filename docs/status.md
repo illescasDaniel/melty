@@ -46,7 +46,7 @@ Updated 2026-12-23.
   a 10 s `--youtube` sample of ccdv-f. pymlt-gpu 0.8.0 installs it (tag pushed; PyPI through its Release workflow).
 - melty **v0.2.1** (2026-12-23; held-frame fix, only MLT changed). Checked from the release tarball: the held-frame
   repros, `validate/hdr10.sh`, and ccdv-f 4000-5499 (GPU shadow) identical to v0.2.0. meltor's repo pins it (50 tests pass,
-  8 s of its demo identical), but meltor 0.1.0 on npm and pymlt-gpu 0.8.0 still install v0.2.0.
+  8 s of its demo identical) and meltor 0.1.1 on npm installs it. pymlt-gpu 0.8.0 still installs v0.2.0; its README points to meltor.
 
 ## Next
 
