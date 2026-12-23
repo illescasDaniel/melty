@@ -172,3 +172,14 @@ Checks:
 | ccdv-f 4800-5099, and 4000-5499 of the `gpu-layers.py` project, `--jobs 3` | reference | decoded frames identical, same speed |
 
 No full ccdv-f render. `test_mod_avformat` was built against the system's Qt and FFmpeg, not the prefix.
+
+## Closed chains: no crash with short clips and `autoclose` (2026-12-23, MLT `1b9446c4`)
+
+v0.2.1 segfaults when a playlist with `autoclose` closes a clip whose frames still wait for the encoder: the clip's movit
+chain was deleted on the consumer's thread, which has no OpenGL context. Full container build `v0.2.1-3-ge06c4cb`:
+
+- `validate/autoclose.sh`: 5 of 5 renders, v0.2.1 0 of 5. `check-prefix.sh` and `hdr10.sh` pass.
+- Lossless (ffv1) 4K60 renders of 9 short timelines, HLG and SDR, against v0.2.1 without `autoclose`: identical frames.
+- 200 clips, 3600 frames of 4K60 HLG, one melt with `av1_nvenc`: 167 s, 3.2-3.3 GB of RAM and 1386 MiB of graphics memory
+  from start to end, as with v0.2.1; identical decoded frames.
+- Not tested: a real project in full, the sanitizer builds, other graphics cards.
