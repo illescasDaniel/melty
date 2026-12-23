@@ -148,17 +148,27 @@ Three windows with a CPU encoder (ffv1): 4860-4879 and 5400-5439 of the `gpu-lay
 it reports is inside Qt's thread pool, FFmpeg (buffer reference counts, the ffv1 encoder) and the NVIDIA driver, none of
 them instrumented; and two threads melt does not join before it exits.
 
-## Known bug: a render piece that starts after a clip's last frame (found 2026-12-22, not fixed)
+## Held-frame fix: a render piece that starts after a clip's last frame (2026-12-23, MLT `05436622`)
 
-A producer longer than its file holds the last frame, but only if that melt has already decoded it. A melt that starts in
-the hold (a pymlt-gpu piece, a still) gets nothing from the avformat producer, and MLT substitutes its test image:
+A producer longer than its file holds the last frame. Up to v0.2.0 that failed in three ways, all fixed in the MLT fork,
+branch `fix/held-frame` (the code is upstream's):
 
-- **White frames** instead of the held one, with exit code 0 (HEVC clip).
-- **A crash** with a ProRes 4444 clip (SIGSEGV in `make_input_copy`; three core dumps from meltor on v0.2.0). ASan: a read of
-  8294400 bytes from a 4147200-byte buffer. `deinterlace_yadif` (`xine/filter_deinterlace.c`) asks for the current image as
-  yuv422, then passes the same `format` variable for the next frame's image, which comes back rgba; movit then reads the
-  yuv422 image as rgba. The code is upstream's, and upstream master still has it.
+- **White frames**, exit code 0, when the first frame melt asks for is past the end (a pymlt-gpu piece, a still): the
+  avformat producer had decoded nothing, so MLT showed its test image. After a jump it held an older frame instead. The
+  producer now holds the last picture before the end of the file; for MPEG-TS/PS, where a seek past the end can land after
+  the last key frame, it seeks back until it finds one.
+- **A crash** on top of that with ProRes 4444 (SIGSEGV in `make_input_copy`; three core dumps from meltor):
+  `deinterlace_yadif` let the next frame's format overwrite the current image's, so movit read a yuv422 image as rgba.
+- **A colour shift in the hold**, also in renders that start before the end: held images kept the source's colorspace and
+  range labels after they had been converted (SD/601 or full-range clips in a 709 project; 709 clips are not affected).
 
-A separate `next_format` variable there stops the crash (checked with ASan), but the frame is then white too. The real fix is
-for the avformat producer to go back to the last frame when it starts past the end. Until then a producer must end on its
-file's last frame (meltor does this).
+Checks:
+
+| check | v0.2.0 | fixed |
+|---|---|---|
+| 12 clips (H.264 mp4/ts, HEVC, AV1, VP9, MPEG-2 ps, ProRes 4444, MJPEG, FFV1, longer audio, 25 fps, one frame), CPU path, first frame 1, 100 and 3000 past the end | white or an older frame; ProRes 4444 can crash | the true last frame in 11, bit for bit; the interlaced MPEG-2 one also goes through the deinterlacer, and its hold equals that of a render that starts before the end |
+| meltor's ProRes 4444 clip and an HEVC clip on the GPU path, from frame 90 | crash; white | the held frame; ASan clean |
+| MLT's `test_mod_avformat`, with a new `HoldStartsPastLastFrame` | not run | 17 passed, 1 skipped (no `blipflash`) |
+| ccdv-f 4800-5099, and 4000-5499 of the `gpu-layers.py` project, `--jobs 3` | reference | decoded frames identical, same speed |
+
+No full ccdv-f render. `test_mod_avformat` was built against the system's Qt and FFmpeg, not the prefix.
