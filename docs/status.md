@@ -44,6 +44,9 @@ Updated 2026-12-23.
 - melty **v0.2.0** (2026-12-22; GPU rounded shadow, SVT-AV1, NVENC headers 13.0, driver 570+). Checked from the release
   tarball: the ccdv-f window in 85 s (hash `bfd5026ac0f2`), `validate/hdr10.sh` OK, pymlt-gpu's 6 HDR10 render tests, and
   a 10 s `--youtube` sample of ccdv-f. pymlt-gpu 0.8.0 installs it (tag pushed; PyPI through its Release workflow).
+- melty **v0.2.1** (2026-12-23; held-frame fix, only MLT changed). Checked from the release tarball: the held-frame
+  repros, `validate/hdr10.sh`, and ccdv-f 4000-5499 (GPU shadow) identical to v0.2.0. meltor's repo pins it (50 tests pass,
+  8 s of its demo identical), but meltor 0.1.0 on npm and pymlt-gpu 0.8.0 still install v0.2.0.
 
 ## Next
 
