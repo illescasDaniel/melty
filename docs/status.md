@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-23.
+Updated 2026-12-24.
 
 ## Done
 
@@ -50,10 +50,10 @@ Updated 2026-12-23.
 
 ## Next
 
-- **Speed review (2026-12-23, `docs/perf-review.md`, results at its end)**: every patch built and timed on v0.2.2. Kept:
-  frames go from the GPU straight to NVENC, and held clips and stills are uploaded once. 31.6 -> 59.2 fps on a real 4K60
-  window, bit-identical. MLT branch `perf/gpu-encode` (local, not pushed), behind two switches. Next: release it, and
-  let meltor turn the switches on.
+- **Speed review (2026-12-23, `docs/perf-review.md`, results at its end)**: every patch built and timed on v0.2.2. Kept, on by
+  default and released in v0.3.0: frames go from the GPU straight to NVENC, held clips and stills are uploaded once, and ProRes
+  is decoded a frame ahead. 31.6 -> 65.2 fps on a real 4K60 window, bit-identical (MLT branch `perf/gpu-encode`). v0.3.0
+  also ends with an error where melt crashed or went on after one (`docs/validation.md`, last section).
 
 - **Sanitizers (2026-12-22, on `develop`)**: `./build.sh --sanitize` (ASan + UBSan on MLT); windows clean and identical to
   v0.2.0; `--sanitize-thread` (TSan): no race in MLT (end of `docs/validation.md`). Open: clamp absurd shadow offsets.
@@ -64,8 +64,7 @@ Updated 2026-12-23.
 
 - **Closed-chains fix (2026-12-23, released in v0.2.2)**: melt crashed when a playlist with `autoclose` closed a clip whose
   frames still waited for the encoder (short clips or gaps). Fixed in the MLT fork (`fix/closed-chains`, `1b9446c4`);
-  `validate/autoclose.sh`, results at the end of `docs/validation.md`. Worth sending upstream. Open: with the graphics
-  memory full, NVENC does not open and melt crashes instead of ending with an error.
+  `validate/autoclose.sh`, results at the end of `docs/validation.md`. Worth sending upstream.
 - **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: the three winning patches (no input copy, deferred 420
   conversion, dropshadow fast path) are now MLT's default behaviour, no flags (fork branch `perf/speed`, pushed; the
   fork's `develop` keeps all experiments as opt-in flags): 54 s window 162 -> ~133 s (-18 %, 1.21x), bit-identical.

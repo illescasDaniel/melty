@@ -54,7 +54,7 @@
 	path = sources/mlt
 	url = https://github.com/illescasDaniel/mlt.git
 	shallow = true
-	branch = fix/closed-chains
+	branch = perf/gpu-encode
 [submodule "sources/zimg"]
 	path = sources/zimg
 	url = https://github.com/sekrit-twc/zimg.git

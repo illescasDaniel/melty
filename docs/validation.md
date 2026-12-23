@@ -183,3 +183,33 @@ chain was deleted on the consumer's thread, which has no OpenGL context. Full co
 - 200 clips, 3600 frames of 4K60 HLG, one melt with `av1_nvenc`: 167 s, 3.2-3.3 GB of RAM and 1386 MiB of graphics memory
   from start to end, as with v0.2.1; identical decoded frames.
 - Not tested: a real project in full, the sanitizer builds, other graphics cards.
+
+## v0.3.0: frames stay on the graphics card, and a failed render ends (2026-12-24, MLT `d76fc385`)
+
+Speed: `docs/perf-review.md`, results at its end. The changes and what was found while testing them:
+
+- **On by default**: finished frames go from OpenGL over CUDA to NVENC (`av1_nvenc` and `hevc_nvenc`, `p010le`, under
+  `qglsl`); a still or held picture is uploaded once; clips with an expensive conversion (ProRes 4444) are decoded one frame ahead.
+- **Crash when NVENC can't start** (graphics memory full, wrong `gpu`): `open_video()` took a failure for a success. Now
+  melt ends with exit code 1.
+- **melt went on after a fatal error**, without output, and could end with exit code 0: after an error while writing (a full
+  disk) v0.2.2 leaves a broken file and says 0. Now 1, also for an error in the last write.
+- **Use after free** when a playlist with `autoclose` closes a clip whose frames wait for the encoder: the clip's decoder
+  state wasn't told that its producer was gone. Found by ASan with `validate/autoclose.sh`; older than this version.
+- **Data race** on the flag of movit's texture pool, from upstream. Found by TSan.
+
+| check | result |
+|---|---|
+| Meltor renders against v0.2.2: demo (SDR), website film, 30 s of HDR10, a Short (HLG), each with sound | decoded frames and sound identical |
+| three windows of 600 frames, 4K60 HLG, three melts at once | decoded frames identical |
+| every frame, or two of three, forced back over RAM (gdb) | decoded frames identical |
+| ASan + UBSan: window, demo, short clips, failing encoder, full disk | clean, but for the two known upstream casts of NULL |
+| TSan (ffv1, so without the way to NVENC), two windows | only the texture flag, fixed since |
+| `validate/autoclose.sh` | 5 of 5 |
+| the whole 15-minute edit as HDR10 with Meltor 0.2.3, 55,420 frames, three melts, 12 GB cap | 759 s, 73.0 fps; no errors, every check of the file passes |
+
+**When other programs fill the graphics memory**, the driver moves textures of melt into RAM (`RssShmem`). With three melts
+and 2 GB taken by something else for a minute, one melt goes from 1.7 to 4.3 GB, stays there, and renders the same frames.
+v0.2.2 goes to 6.6 GB, and the 20 GB cap of the test killed one of three. Without such pressure one melt needs up to 2.7 GB.
+
+Not tested: other graphics cards and drivers, two graphics cards, `h264_nvenc` beyond a short render (it goes over RAM, as before).

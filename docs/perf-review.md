@@ -47,7 +47,7 @@ Not checked: who calls the memcpy and mutex time, the number of NVENC engines, p
 ## Patches (2026-12-23)
 
 One per idea, written by Sonnet agents and reviewed by Opus 5.6. All opt-in, local and unpushed; MLT branches start at
-`05436622`, worktrees in `~/Projects/Code/C++/mlt-wt/`. **Only syntax checks and small CPU tests so far: nothing is
+`05436622`, worktrees next to this repository in `mlt-wt/`. **Only syntax checks and small CPU tests so far: nothing is
 built into MLT, run on the NVIDIA GPU or timed.**
 
 | # | Branch | Switch | Known before the first run |
@@ -74,7 +74,7 @@ uninitialised memory in the base too (probably yadif; not pinned down).
 
 ## Test plan
 
-Project `$CHANNEL/projects/claude-5-6-special` (all clips present), frames 21060:24299 (54 s, mixed layers),
+An older project of `$CHANNEL` (all clips present), frames 21060:24299 (54 s, mixed layers),
 `--jobs 3`. Baseline and timers, then each switch alone (speed, peak VRAM, decoded-frame hash), `buffer=2` with 4-6
 workers, then the best combination. The ccdv-f window can't be used: its 17 panel and 8 rail clips are missing.
 
@@ -82,7 +82,7 @@ workers, then the best combination. The ccdv-f window can't be used: its 17 pane
 
 All patches were merged onto MLT `1b9446c4` (v0.2.2) in the fork's local branch `exp/speed`, built with
 `mlt-wt/build-mlt.sh` and timed with `mlt-wt/b3.sh`: three melts at once, 600 frames each, from the render copy of
-ai-in-software-engineering (4K60 HLG: camera, scene, and a transparent ProRes 4444 frame that is held on its last
+a real 15-minute edit (4K60 HLG: camera, scene, and a transparent ProRes 4444 frame that is held on its last
 picture for most of the video), `av1_nvenc` p6. Every row but 7b decodes to exactly the frames of v0.2.2.
 
 | Switches | Time | fps |
@@ -103,12 +103,18 @@ picture for most of the video), `av1_nvenc` p6. Every row but 7b decodes to exac
 
 - **Held clips** (new, part of 6): the image cache copied a held picture for every frame, movit copied it again and
   uploaded it. Now those frames share one copy and one texture, if only movit reads it.
-- **Kept: 8 and 6**, on the clean local branch `perf/gpu-encode`. Switches: `MLT_MOVIT_CUDA_ENCODE=1`,
-  `MLT_STILL_UPLOAD_ONCE=1`. The others add nothing to these two.
-- Now the graphics card is the limit (85-90 % busy, NVENC near 100 % at times): two workers are as fast as three
-  (63 fps, a third less graphics memory and RAM), and presets p5 and p4 gain 2-4 %, so p6 stays.
+- **Kept: 8, 6 and 7a**, released in v0.3.0 (MLT branch `perf/gpu-encode`) and on by default.
+  `MLT_MOVIT_CUDA_ENCODE=0`, `MLT_STILL_UPLOAD_ONCE=0` and `MLT_AVFORMAT_DECODE_AHEAD=0` turn them off. The others add
+  nothing to 8, or do the same job.
+- **7a pays once 8 is there**: 28.5 / 28.2 s -> 27.2 / 27.0 s (two workers, 900 frames each, alternating), 28.6 -> 27.4 s
+  with three. A clip that is held on its last picture is left to the held-clip path. All three, three workers: **27.6 s, 65.2 fps**.
+- Now the graphics card is the limit (85-90 % busy, NVENC near 100 % at times): in this window two workers are as fast as
+  three (63 fps, a third less graphics memory and RAM), and presets p5 and p4 gain 2-4 %, so p6 stays.
 - With Meltor 0.2.2 (`--engine`), old against new, picture and sound identical: HDR10 stretch of 30 s 77 -> 47 s, Short
   25 -> 22 s, demo 36 -> 26 s, website film 55 -> 44 s, `hevc_nvenc` 20 -> 19 s.
-- Whole ai-in-software-engineering in HDR10 (55,420 frames, `--memory-max 12G`): 1115 s, 49.7 fps, with **one** worker, no
-  fallback to RAM and no errors; 55-63 dB against the last export, a separate encode. Meltor picks one worker there because it counts 6.5 GB of RAM for each;
-  a melt with these switches needs about 1.7 GB, so `RAM_PER_JOB` in its `melt.ts` can go down. Two workers: 63 fps in the window.
+- The whole edit in HDR10 (55,420 frames, `--memory-max 12G`, 8 and 6 only): one worker 1115 s (49.7
+  fps), two 801 s (69.2 fps); 55-63 dB against the last export, a separate encode. Meltor 0.2.2 counts 6.5 GB of RAM for each
+  worker, so it takes one there. One melt needs up to 2.7 GB (anonymous and shared), so 0.2.3 counts 4. With all of
+  v0.3.0 and three workers: **759 s, 73.0 fps**.
+- Three workers against two, whole Meltor renders: demo 25 / 29 s, website film 41 / 45 s, one minute of HDR10 65 / 71 s, a
+  Short 20 / 26 s. So three stay the most.
