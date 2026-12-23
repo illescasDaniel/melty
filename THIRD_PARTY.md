@@ -7,7 +7,7 @@ is in `versions.lock` and the prefix's `VERSION`.
 
 | Component | Licence | Source | In the prefix |
 |---|---|---|---|
-| MLT (framework, melt, modules core avformat xml rnnoise) | LGPL-2.1-or-later | github.com/illescasDaniel/mlt (fork of github.com/mltframework/mlt), branch `fix/held-frame` (on `perf/gpu-layers`, `perf/speed`, `perf/shadow-cache`, `perf/qt-bbox`) | `bin/melt`, `lib/libmlt*`, `lib/mlt-7/` |
+| MLT (framework, melt, modules core avformat xml rnnoise) | LGPL-2.1-or-later | github.com/illescasDaniel/mlt (fork of github.com/mltframework/mlt), branch `fix/closed-chains` (on `fix/held-frame`, `perf/gpu-layers`, `perf/speed`, `perf/shadow-cache`, `perf/qt-bbox`) | `bin/melt`, `lib/libmlt*`, `lib/mlt-7/` |
 | MLT modules movit, normalize, xine, qt6; melt | GPL-2.0-or-later | same | `lib/mlt-7/` |
 | movit (Shotcut's fork) | GPL-2.0-or-later | github.com/ddennedy/movit, branch `shotcut-opengl3` | `lib/libmovit*`, `share/movit/` |
 | FFmpeg (configured LGPL: no `--enable-gpl/version3/nonfree`) | LGPL-2.1-or-later | github.com/FFmpeg/FFmpeg | `bin/ffmpeg`, `bin/ffprobe`, `lib/libav*`, `lib/libsw*` |
