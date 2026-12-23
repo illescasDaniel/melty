@@ -49,10 +49,10 @@ Updated 2026-12-23.
 
 - **Sanitizers (2026-12-22, on `develop`)**: `./build.sh --sanitize` (ASan + UBSan on MLT); windows clean and identical to
   v0.2.0; `--sanitize-thread` (TSan): no race in MLT (end of `docs/validation.md`). Open: clamp absurd shadow offsets.
-- **Held-frame fix (2026-12-23, on `develop`, not released)**: a render piece starting after a clip's last frame gave white
+- **Held-frame fix (2026-12-23, released in v0.2.1)**: a render piece starting after a clip's last frame gave white
   frames, or crashed with ProRes 4444; held SD/full-range clips changed colour. Fixed in the MLT fork (`fix/held-frame`,
-  `05436622`); test windows identical to v0.2.0 (`docs/validation.md`, last section). **The fork branch must be pushed
-  before melty's `develop`**, which pins it. Worth sending upstream.
+  `05436622`); test windows identical to v0.2.0 (`docs/validation.md`, last section). Worth sending
+  upstream.
 
 - **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: the three winning patches (no input copy, deferred 420
   conversion, dropshadow fast path) are now MLT's default behaviour, no flags (fork branch `perf/speed`, pushed; the
