@@ -50,6 +50,11 @@ Updated 2026-12-23.
 
 ## Next
 
+- **Speed review (2026-12-23, `docs/perf-review.md`, results at its end)**: every patch built and timed on v0.2.2. Kept:
+  frames go from the GPU straight to NVENC, and held clips and stills are uploaded once. 31.6 -> 59.2 fps on a real 4K60
+  window, bit-identical. MLT branch `perf/gpu-encode` (local, not pushed), behind two switches. Next: release it, and
+  let meltor turn the switches on.
+
 - **Sanitizers (2026-12-22, on `develop`)**: `./build.sh --sanitize` (ASan + UBSan on MLT); windows clean and identical to
   v0.2.0; `--sanitize-thread` (TSan): no race in MLT (end of `docs/validation.md`). Open: clamp absurd shadow offsets.
 - **Held-frame fix (2026-12-23, released in v0.2.1)**: a render piece starting after a clip's last frame gave white
