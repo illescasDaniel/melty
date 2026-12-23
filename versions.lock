@@ -22,4 +22,4 @@ qtbase             git      v6.10.3              7ddbc87d8e14ce51d2957ea72d0a607
 qtsvg              git      v6.10.3              77765f981c067cec8f250e13688e5be75ee94a1b  https://github.com/qt/qtsvg.git
 rnnoise            git      0.4.1-70f1d256ac     70f1d256acd4b34a572f999a05c87bf00b67730d  https://github.com/xiph/rnnoise.git                     main
 rnnoise-model      tarball  0a8755f8e2           0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37  https://media.xiph.org/rnnoise/models/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz
-mlt                git      7.43.0-gpu-05436622 05436622dfa65c92b155494eeff0bc4c58b353dc https://github.com/illescasDaniel/mlt.git          fix/held-frame
+mlt                git      7.43.0-gpu-1b9446c4 1b9446c43e28f42e3d3018a2986e25379cbb483c https://github.com/illescasDaniel/mlt.git          fix/closed-chains
