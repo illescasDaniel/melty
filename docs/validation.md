@@ -200,7 +200,7 @@ Speed: `docs/perf-review.md`, results at its end. The changes and what was found
 
 | check | result |
 |---|---|
-| Meltor renders against v0.2.2: demo (SDR), website film, 30 s of HDR10, a Short (HLG), each with sound | decoded frames and sound identical |
+| Meltor renders against v0.2.2: demo (HLG), website film (SDR), 30 s of HDR10, a Short (HLG), each with sound | decoded frames and sound identical |
 | three windows of 600 frames, 4K60 HLG, three melts at once | decoded frames identical |
 | every frame, or two of three, forced back over RAM (gdb) | decoded frames identical |
 | ASan + UBSan: window, demo, short clips, failing encoder, full disk | clean, but for the two known upstream casts of NULL |
