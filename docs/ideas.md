@@ -3,6 +3,31 @@
 Each change is re-validated against `docs/proposal.md` §5 (output identical or within tolerance, speed measured
 against the previous build). Status as of 2026-12-20 below each idea: **done**, **skipped** (with why) or open.
 
+## Next (2026-12-24)
+
+For melty and [Meltor](https://github.com/illescasDaniel/meltor), which runs it. None is started; each one starts only when Daniel says so.
+
+1. **movit: measure first.** Since v0.3.0 the graphics card is the limit (`perf-review.md`: 85-90 % busy, NVENC near 100 %
+   at times), but only the CPU was ever profiled. Find out which movit steps take the time on a real video. If one or
+   two stand out, try a small patch in `patches/movit` before a fork: merge steps, or skip layers that are fully
+   covered. If it is mostly the encoder, stop there.
+2. **Meltor: draw the scenes faster.** Probably the biggest gain for a whole video: a Blender scene of 2 s with Cycles
+   took 15-18 minutes, longer than the export of a 15-minute video.
+3. **Meltor: smaller transparent clips.** They are ProRes 4444, about 2 GB for a scene of 45 s.
+4. **A newer MLT.** Upstream is about 50 commits ahead of the base of our branch `melty`, with conflicts in the core files.
+   It has three security fixes (XML, image sequences); not checked yet if they affect melty. Needs all picture, speed
+   and crash checks and a release.
+5. **Replace Qt** (medium term, perhaps before 1.0). For a smaller engine that is simpler to build; little or no speed is
+   expected. Three things need another way:
+   - the OpenGL context for movit (the `qglsl` consumer): EGL without a window could also end the need for an X
+     server. It must be desktop GL, not GLES, and work with the frames that go straight to NVENC;
+   - still images (`qimage`): FFmpeg can read PNG and JPEG; SVG needs another library;
+   - rounded corners and shadows on the CPU (`qtcrop`, `dropshadow`): `movit.rounded_shadow` already does most of them; the
+     cases that fall back to the CPU remain. Projects must still open in Shotcut.
+
+Not worth it for speed: forks of FFmpeg, Qt, rnnoise or the other libraries. Faster CPU code gains little now, and lighter
+NVENC presets gained 2-4 %.
+
 ## melty (the engine)
 
 - **Compiler flags.** movit and rnnoise are built at `-O0` to match Shotcut for the phase 3 comparison. Try `-O2`/`-O3`

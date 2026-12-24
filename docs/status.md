@@ -2,6 +2,8 @@
 
 Updated 2026-12-24.
 
+What comes next: the list at the top of [ideas.md](ideas.md).
+
 ## Done
 
 - MLT fork (2026-12-24): all our changes are on one branch, `melty`, its default; `master` follows upstream. The branches
