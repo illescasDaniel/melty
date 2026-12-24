@@ -17,7 +17,7 @@ There are two separate questions:
 | MLT qt6 module | GPL-2.0-or-later as a whole | GPL-2+ | Mixed files: qtcrop, dropshadow and qglsl are LGPL-2.1+; producer_qimage and qimage_wrapper are GPL-2+ (CMake marks the module "(GPL)"). With `GPL3=ON` it also adds transition_vqm, which is GPL-3; our build turns `GPL3` off, since we don't need it |
 | MLT modules: movit, normalize, xine | GPL-2.0-or-later | GPL-2+ | |
 | melt (the program) | GPL-2.0-or-later | GPL-2+ | |
-| Our MLT patch (`perf/qt-bbox`) | LGPL-2.1-or-later | | the licence of the files it changes, so it can go upstream |
+| Our MLT changes (branch `melty`) | LGPL-2.1-or-later | | the licence of the files it changes, so it can go upstream |
 | movit (ddennedy fork) | GPL-2.0-or-later | GPL-2+ | README: "either version 2 or (at your option) any later version" |
 | FFmpeg | LGPL-2.1-or-later as configured below | | It becomes GPL-2+ with `--enable-gpl` and GPL-3 with `--enable-version3`; we need neither. **Never** `--enable-nonfree`, `--enable-cuda-nvcc` or `--enable-libnpp`: they make the binaries undistributable. NVENC needs only nv-codec-headers, not the CUDA toolkit |
 | nv-codec-headers | MIT | | headers only; the driver's libnvidia-encode is loaded at run time from the system |

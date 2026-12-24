@@ -4,6 +4,10 @@ Updated 2026-12-24.
 
 ## Done
 
+- MLT fork (2026-12-24): all our changes are on one branch, `melty`, its default; `master` follows upstream. The branches
+  that older notes name are gone, and their commits are in `melty`: `perf/qt-bbox` `4d685c4f`, `perf/shadow-cache`
+  `55901d3f`, `perf/speed` `26240b6e`, `perf/gpu-layers` `245acd2d`, `fix/held-frame` `05436622`, `fix/closed-chains`
+  `1b9446c4`, `perf/gpu-encode` `d76fc385`.
 - Phase 1: `docs/inventory.md`, `docs/licensing.md`, `docs/proposal.md`; Daniel's decisions in `AGENTS.md`.
 - Phase 2: `LICENSE`, `THIRD_PARTY.md`, `versions.lock` + `scripts/pins.sh`, 14 shallow submodules and 2
   sha256-pinned tarballs, `patches/movit/0001`, the superbuild, the Debian 13 container, `build.sh`

@@ -28,7 +28,7 @@ AppImage that pymlt-gpu runs today. Owner: Daniel (github.com/illescasDaniel). S
 - **FFmpeg CLI (D5):** the prefix ships `ffmpeg`/`ffprobe`, and pymlt-gpu uses them (join, Opus encode, loudness,
   verify) instead of the system FFmpeg.
 - **First build (D6):** the Shotcut AppImage's versions (`docs/inventory.md`), so phase 3 can compare against v2
-  cleanly; MLT from Daniel's fork github.com/illescasDaniel/mlt, branch `perf/qt-bbox` (local clone
+  cleanly; MLT from Daniel's fork github.com/illescasDaniel/mlt, branch `melty` (local clone
   a local clone). Then upgrade one component at a time, FFmpeg to our master commit first, re-validating
   after each.
 - **Extras (D7):** dav1d yes; no x264/x265/aom. SVT-AV1 was a no too; added 2026-12-22 for HDR10 output.

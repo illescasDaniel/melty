@@ -9,7 +9,7 @@
 
 melty builds, entirely from pinned sources, the headless GPU video render stack that
 [pymlt-gpu](https://github.com/illescasDaniel/pymlt-gpu) runs: `melt` and MLT 7 (with
-[our Qt-module speed-up](https://github.com/illescasDaniel/mlt/tree/perf/qt-bbox)), movit, Qt 6, rnnoise, and FFmpeg
+[our speed-ups and fixes](https://github.com/illescasDaniel/mlt/tree/melty)), movit, Qt 6, rnnoise, and FFmpeg
 with NVENC, SVT-AV1, Opus, dav1d, `zscale` and `drawtext`, including the `ffmpeg` and `ffprobe` tools. Everything lands in one
 relocatable folder that replaces the Shotcut AppImage as pymlt-gpu's runtime. Every version is ours to choose, one
 line each in [`versions.lock`](versions.lock).
