@@ -13,7 +13,7 @@ is in `versions.lock` and the prefix's `VERSION`.
 | FFmpeg (configured LGPL: no `--enable-gpl/version3/nonfree`) | LGPL-2.1-or-later | github.com/FFmpeg/FFmpeg | `bin/ffmpeg`, `bin/ffprobe`, `lib/libav*`, `lib/libsw*` |
 | nv-codec-headers | MIT | github.com/FFmpeg/nv-codec-headers | build only (headers) |
 | Qt qtbase, qtsvg | LGPL-3.0-only (taken under LGPL-3) | github.com/qt/qtbase, github.com/qt/qtsvg | `lib/libQt6*`, `lib/qt6/plugins/` |
-| Qt's bundled 3rd-party code in qtbase (harfbuzz, libpng, libjpeg-turbo, pcre2, double-conversion, md4c, libb2, ...) | their own (MIT, libpng, IJG/BSD, BSD, ...) | inside qtbase `src/3rdparty` | inside `lib/libQt6*` |
+| Qt's bundled 3rd-party code in qtbase (harfbuzz, libpng, libjpeg-turbo, pcre2, double-conversion, md4c, libb2, ...) | their own (MIT, libpng, IJG/BSD, BSD, ...) | inside qtbase `src/3rdparty` | inside `lib/libQt6*`; libpng also in `lib/libfreetype*` |
 | rnnoise (code and model data) | BSD-3-Clause | github.com/xiph/rnnoise; model media.xiph.org/rnnoise/models (sha256-pinned) | `lib/librnnoise*` |
 | libopus | BSD-3-Clause | github.com/xiph/opus | `lib/libopus*` |
 | dav1d | BSD-2-Clause | code.videolan.org/videolan/dav1d | `lib/libdav1d*` |

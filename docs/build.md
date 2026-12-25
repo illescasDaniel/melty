@@ -75,8 +75,8 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
   `lib/qt6/plugins`, relocatable (Qt finds them from `libQt6Core.so`'s location), plus `bin/qt.conf`.
 - **Qt's fonts** (since 2026-12-25): with fontconfig, text in SVG files (`qimage`) gets the host's fonts; before, Qt found
   none and drew a box for each letter. Qt takes fontconfig only together with a freetype from outside, so it uses ours.
-  `FEATURE_emojisegmenter=OFF`: it picks a colour font for emoji, which left a gap in the picture (our freetype has no png);
-  without it they come from a font with outlines. `patches/qtbase/0001`: with `QT_QPA_FONTDIR` set, Qt takes only
+  Colour emoji are PNG pictures in the font, so that freetype has libpng: Qt's copy, static and hidden
+  (`scripts/freetype-png.sh`). Without it Qt leaves gaps. `patches/qtbase/0001`: with `QT_QPA_FONTDIR` set, Qt takes only
   the fonts of that folder, as it did without fontconfig. Meltor chooses the fonts itself that way, and gets the same
   picture from this build and from older ones.
 - **MLT**: modules `avformat movit qt6 rnnoise xml normalize xine` (+ core), `GPL=ON GPL3=OFF RELOCATABLE=ON`.

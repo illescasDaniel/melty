@@ -167,11 +167,16 @@ melty_component(zimg IN_SOURCE
 # then harfbuzz on it. fontconfig reads the HOST's configuration and fonts (/etc/fonts; cache in /var/cache/fontconfig
 # or ~/.cache/fontconfig), like any program there; its XML backend is our libxml2. It is installed through a DESTDIR
 # stage, because its install also writes /etc/fonts and /var/cache, which are not ours.
+# Colour emoji are pictures in PNG: freetype gets Qt's libpng, static and hidden (scripts/freetype-png.sh; its hash and
+# Qt's pin are in the command, so a change of them builds freetype again). Its .pc must not ask for a libpng.
+file(SHA256 ${R}/scripts/freetype-png.sh FTPNG)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${R}/scripts/freetype-png.sh)
 melty_component(freetype DEPS zlib
-  CONFIGURE meson setup @BLD@ @SRC@ ${MESON_COMMON} -Dharfbuzz=disabled -Dpng=disabled -Dbzip2=disabled
+  CONFIGURE bash ${R}/scripts/freetype-png.sh @BLD@/_png ${P} "${CF}" ${PIN_qtbase}-${FTPNG}
+    meson setup @BLD@ @SRC@ ${MESON_COMMON} -Dharfbuzz=disabled -Dpng=enabled -Dbzip2=disabled
     -Dbrotli=disabled -Dzlib=system -Dtests=disabled
   BUILD ninja -C @BLD@ -j ${J}
-  INSTALL ninja -C @BLD@ install)
+  INSTALL sh -c "ninja -C @BLD@ install && sed -i -E 's/,? *libpng[^,]*//' ${P}/lib/pkgconfig/freetype2.pc")
 
 melty_component(harfbuzz DEPS freetype
   CONFIGURE meson setup @BLD@ @SRC@ ${MESON_COMMON} -Dfreetype=enabled -Dglib=disabled -Dgobject=disabled
@@ -226,8 +231,7 @@ melty_component(movit IN_SOURCE DEPS libepoxy eigen fftw
 
 # Qt: qtbase + qtsvg only. Desktop OpenGL through xcb/GLX (movit needs a desktop GL context: on Wayland/GLES its
 # resample shader fails on NVIDIA). Bundled harfbuzz/png/jpeg/pcre2/double-conversion/md4c/libb2, our zlib, freetype
-# and fontconfig (Qt takes it only with a freetype from outside), so text in SVG files gets the host's fonts. No emoji
-# segmenter: it picks a colour font for emoji, which leaves a gap (our freetype has no png).
+# and fontconfig (Qt takes it only with a freetype from outside), so text in SVG files gets the host's fonts.
 # No dbus/glib/icu/network/sql/printing, so the prefix asks the host only for X11/xcb and glvnd.
 melty_component(qtbase DEPS zlib freetype fontconfig
   CONFIGURE cmake -S @SRC@ -B @BLD@ ${CMAKE_COMMON}
@@ -251,7 +255,7 @@ melty_component(qtbase DEPS zlib freetype fontconfig
     -DFEATURE_system_zlib=ON -DFEATURE_system_png=OFF -DFEATURE_system_jpeg=OFF
     -DFEATURE_system_freetype=ON -DFEATURE_system_harfbuzz=OFF -DFEATURE_system_pcre2=OFF
     -DFEATURE_system_doubleconversion=OFF -DFEATURE_system_md4c=OFF -DFEATURE_system_libb2=OFF
-    -DFEATURE_emojisegmenter=OFF -DFEATURE_freetype=ON -DFEATURE_harfbuzz=ON -DFEATURE_png=ON -DFEATURE_jpeg=ON
+    -DFEATURE_freetype=ON -DFEATURE_harfbuzz=ON -DFEATURE_png=ON -DFEATURE_jpeg=ON
     -DFEATURE_gif=OFF -DFEATURE_ico=OFF -DFEATURE_sql_sqlite=OFF -DFEATURE_system_sqlite=OFF
     -DFEATURE_xcb_sm=OFF
   BUILD cmake --build @BLD@ -j ${J}

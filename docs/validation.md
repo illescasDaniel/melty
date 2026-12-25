@@ -222,14 +222,15 @@ Before, Qt found no fonts and drew a box for each letter. "Old" is v0.3.0, "Melt
 | check | result |
 |---|---|
 | libraries needed from the host (`scripts/check-prefix.sh`, container and host) | the same list; libfontconfig and libfreetype were in the prefix already |
-| size of libQt6Gui | 12.80 → 12.06 MB (without its own freetype) |
-| text with this build alone | readable: Latin, Arabic, Hindi, Chinese, Japanese, emoji (one colour) |
-| text with Meltor, old against new, four files | 0 pixels differ |
+| size | libQt6Gui 12.80 → 12.06 MB (without its own freetype), libfreetype 1.00 → 1.21 MB (with libpng) |
+| text with this build alone | readable: Latin, Arabic, Hindi, Chinese, Japanese, symbols between them, emoji in colour |
+| text with Meltor, old against new: four files with all of these scripts, sizes 40 to 150 | 0 pixels differ |
 | an SVG file without text, old against new | the same bytes |
-| Meltor renders without text (clips, images, SVG shapes, fades, corners, shadows): SDR 120 frames, HLG 90 frames | decoded frames identical |
+| Meltor renders without text (clips, images, SVG shapes, fades, corners, shadows): SDR and HLG, 120 frames each | decoded frames identical |
 | start without text | about 65 ms, both |
 | start with text | 96 ms; 402 ms the first time in a new home, which writes 2.4 MB to `~/.cache/fontconfig` |
 | fontconfig's configuration missing or broken, or its cache not writable | exit code 0 and right text; 2.2 s when the file is missing |
 | no fonts at all | exit code 0, boxes as before |
 
-Qt alone still knows no list in `font-family` and no `font:` shorthand in SVG files: only Meltor handles these.
+Emoji in rotated text are left out, in both. Bold of a font without one is drawn only below 64 pixels, unless
+`QT_NO_SYNTHESIZED_BOLD_LIMIT` is set, as Meltor does. Qt alone still knows no list in `font-family` and no `font:` shorthand in SVG files: only Meltor handles these.
