@@ -32,9 +32,9 @@ There are two separate questions:
 | SDL2 | zlib | | build only, for movit's configure (its tests) |
 | libxml2 | MIT | | built from source (v2.13.8) |
 | zimg | WTFPL | | FFmpeg `zscale` (added 2026-12-20 for pymlt-gpu `to709`); GPL-compatible |
-| FreeType | FTL or GPL-2.0-or-later | | FFmpeg `drawtext` (added 2026-12-20 for pymlt-gpu `compare`); taken under FTL |
+| FreeType | FTL or GPL-2.0-or-later | | FFmpeg `drawtext` (added 2026-12-20 for pymlt-gpu `compare`) and Qt; taken under FTL |
 | HarfBuzz | MIT | | FFmpeg `drawtext` |
-| Fontconfig | MIT-style | | FFmpeg `drawtext`; reads the host's font configuration |
+| Fontconfig | MIT-style | | FFmpeg `drawtext` and Qt; reads the host's font configuration |
 
 **No component is GPL-2.0-only.** Qt also offers GPL-2.0-only, but we take it under LGPL-3.0. That matters, because
 LGPL-3 is not compatible with GPL-2.0-only code.

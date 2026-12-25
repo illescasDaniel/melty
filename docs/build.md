@@ -71,8 +71,14 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
   | **13.0 (pinned)** | **570.0** | yes |
   | 13.1 | 610.0 | yes; nothing else we use |
 - **Qt**: qtbase with desktop GL, xcb + GLX and EGL integrations, Widgets/Xml/OpenGL; no DBus, glib, ICU,
-  fontconfig, Network, SQL, printing, tests. Bundled freetype, harfbuzz, png, jpeg, pcre2; our zlib. Plugins in
+  Network, SQL, printing, tests. Bundled harfbuzz, png, jpeg, pcre2; our zlib, freetype and fontconfig. Plugins in
   `lib/qt6/plugins`, relocatable (Qt finds them from `libQt6Core.so`'s location), plus `bin/qt.conf`.
+- **Qt's fonts** (since 2026-12-25): with fontconfig, text in SVG files (`qimage`) gets the host's fonts; before, Qt found
+  none and drew a box for each letter. Qt takes fontconfig only together with a freetype from outside, so it uses ours.
+  `FEATURE_emojisegmenter=OFF`: it picks a colour font for emoji, which left a gap in the picture (our freetype has no png);
+  without it they come from a font with outlines. `patches/qtbase/0001`: with `QT_QPA_FONTDIR` set, Qt takes only
+  the fonts of that folder, as it did without fontconfig. Meltor chooses the fonts itself that way, and gets the same
+  picture from this build and from older ones.
 - **MLT**: modules `avformat movit qt6 rnnoise xml normalize xine` (+ core), `GPL=ON GPL3=OFF RELOCATABLE=ON`.
   With `RELOCATABLE`, melt finds `lib/mlt-7`, `share/mlt-7` and `share/movit` from `/proc/self/exe`/.. and
   **ignores `MLT_REPOSITORY` and `MLT_MOVIT_PATH`** (it still honours `MLT_DATA`, `MLT_PROFILES_PATH`).

@@ -31,7 +31,7 @@ What comes next: the list at the top of [ideas.md](ideas.md).
 - libstdc++/libgcc_s from the host, as with the AppImage (AGENTS.md lists only driver-level host libs).
 - rnnoise and movit at -O2 since v0.1.1 (rnnoise with `-ffp-contract=off`; audio bit-identical), MLT at -O3.
 - opus 1.6.1 without DRED/OSCE/deep PLC (no model download).
-- fontconfig 2.18.4 reads the host's `/etc/fonts` and fonts (only `drawtext` in pymlt-gpu `compare` uses it); FreeType
+- fontconfig 2.18.4 reads the host's `/etc/fonts` and fonts (`drawtext` in pymlt-gpu `compare`, and Qt for text in SVG files); FreeType
   taken under its FTL licence.
 
 ## Released (2026-12-20/21)

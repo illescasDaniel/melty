@@ -1,0 +1,52 @@
+Qt: with QT_QPA_FONTDIR set, take the fonts of that folder and no others, also in a Qt with fontconfig, which ignores the
+variable. Programs that choose the fonts themselves (Meltor) then get the same picture from every melty, with or without
+fontconfig. LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only, like the files it changes.
+
+diff -ru a/src/plugins/platforms/offscreen/qoffscreenintegration.cpp b/src/plugins/platforms/offscreen/qoffscreenintegration.cpp
+--- a/src/plugins/platforms/offscreen/qoffscreenintegration.cpp	2026-12-25 20:18:44.051699087 +0100
++++ b/src/plugins/platforms/offscreen/qoffscreenintegration.cpp	2026-12-25 20:18:44.054605626 +0100
+@@ -12,6 +12,7 @@
+ #include <QtGui/private/qcoretextfontdatabase_p.h>
+ #else
+ #include <QtGui/private/qgenericunixfontdatabase_p.h>
++#include <QtGui/private/qfreetypefontdatabase_p.h>
+ #endif
+ #elif defined(Q_OS_WIN)
+ #include <QtGui/private/qfreetypefontdatabase_p.h>
+@@ -65,7 +66,11 @@
+ #if defined(Q_OS_MAC)
+     m_fontDatabase.reset(new QCoreTextFontDatabaseEngineFactory<QCoreTextFontEngine>);
+ #else
+-    m_fontDatabase.reset(new QGenericUnixFontDatabase());
++    // melty: a folder in QT_QPA_FONTDIR means these fonts only, as in a Qt without fontconfig.
++    if (qEnvironmentVariableIsEmpty("QT_QPA_FONTDIR"))
++        m_fontDatabase.reset(new QGenericUnixFontDatabase());
++    else
++        m_fontDatabase.reset(new QFreeTypeFontDatabase());
+ #endif
+ #elif defined(Q_OS_WIN)
+     m_fontDatabase.reset(new QFreeTypeFontDatabase());
+diff -ru a/src/plugins/platforms/xcb/qxcbintegration.cpp b/src/plugins/platforms/xcb/qxcbintegration.cpp
+--- a/src/plugins/platforms/xcb/qxcbintegration.cpp	2026-12-25 20:18:44.051027692 +0100
++++ b/src/plugins/platforms/xcb/qxcbintegration.cpp	2026-12-25 20:18:44.053387973 +0100
+@@ -26,6 +26,7 @@
+ #include <xcb/xcb.h>
+ 
+ #include <QtGui/private/qgenericunixfontdatabase_p.h>
++#include <QtGui/private/qfreetypefontdatabase_p.h>
+ #include <QtGui/private/qdesktopunixservices_p.h>
+ 
+ #include <stdio.h>
+@@ -179,7 +180,11 @@
+     }
+     m_services->setConnection(m_connection);
+ 
+-    m_fontDatabase.reset(new QGenericUnixFontDatabase());
++    // melty: a folder in QT_QPA_FONTDIR means these fonts only, as in a Qt without fontconfig.
++    if (qEnvironmentVariableIsEmpty("QT_QPA_FONTDIR"))
++        m_fontDatabase.reset(new QGenericUnixFontDatabase());
++    else
++        m_fontDatabase.reset(new QFreeTypeFontDatabase());
+ 
+ #if QT_CONFIG(xcb_native_painting)
+     if (nativePaintingEnabled()) {

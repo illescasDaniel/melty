@@ -163,7 +163,7 @@ melty_component(zimg IN_SOURCE
   BUILD make -j ${J}
   INSTALL make install)
 
-# freetype, harfbuzz, fontconfig: FFmpeg's drawtext (pymlt-gpu compare labels). freetype first without harfbuzz,
+# freetype, harfbuzz, fontconfig: FFmpeg's drawtext (pymlt-gpu compare labels), and Qt's text. freetype first without harfbuzz,
 # then harfbuzz on it. fontconfig reads the HOST's configuration and fonts (/etc/fonts; cache in /var/cache/fontconfig
 # or ~/.cache/fontconfig), like any program there; its XML backend is our libxml2. It is installed through a DESTDIR
 # stage, because its install also writes /etc/fonts and /var/cache, which are not ours.
@@ -225,9 +225,11 @@ melty_component(movit IN_SOURCE DEPS libepoxy eigen fftw
   INSTALL make install)
 
 # Qt: qtbase + qtsvg only. Desktop OpenGL through xcb/GLX (movit needs a desktop GL context: on Wayland/GLES its
-# resample shader fails on NVIDIA). Bundled freetype/harfbuzz/png/jpeg/pcre2/double-conversion/md4c/libb2, our zlib,
-# no fontconfig/dbus/glib/icu/network/sql/printing, so the prefix asks the host only for X11/xcb and glvnd.
-melty_component(qtbase DEPS zlib
+# resample shader fails on NVIDIA). Bundled harfbuzz/png/jpeg/pcre2/double-conversion/md4c/libb2, our zlib, freetype
+# and fontconfig (Qt takes it only with a freetype from outside), so text in SVG files gets the host's fonts. No emoji
+# segmenter: it picks a colour font for emoji, which leaves a gap (our freetype has no png).
+# No dbus/glib/icu/network/sql/printing, so the prefix asks the host only for X11/xcb and glvnd.
+melty_component(qtbase DEPS zlib freetype fontconfig
   CONFIGURE cmake -S @SRC@ -B @BLD@ ${CMAKE_COMMON}
     -DQT_BUILD_EXAMPLES=OFF -DQT_BUILD_TESTS=OFF -DQT_BUILD_BENCHMARKS=OFF -DQT_GENERATE_SBOM=OFF
     -DFEATURE_relocatable=ON -DFEATURE_rpath=ON
@@ -239,7 +241,7 @@ melty_component(qtbase DEPS zlib
     -DFEATURE_xlib=ON -DFEATURE_xkbcommon=ON -DFEATURE_xcb_glx_plugin=ON -DFEATURE_xcb_egl_plugin=ON
     -DFEATURE_vulkan=OFF -DFEATURE_eglfs=OFF -DFEATURE_linuxfb=OFF -DFEATURE_vnc=OFF
     -DFEATURE_gbm=OFF -DFEATURE_kms=OFF -DFEATURE_drm_atomic=OFF
-    -DFEATURE_dbus=OFF -DFEATURE_glib=OFF -DFEATURE_icu=OFF -DFEATURE_fontconfig=OFF
+    -DFEATURE_dbus=OFF -DFEATURE_glib=OFF -DFEATURE_icu=OFF -DFEATURE_fontconfig=ON
     -DFEATURE_libudev=OFF -DFEATURE_evdev=OFF -DFEATURE_libinput=OFF -DFEATURE_tslib=OFF
     -DFEATURE_mtdev=OFF -DFEATURE_sessionmanager=OFF -DFEATURE_gtk3=OFF -DFEATURE_zstd=OFF
     -DFEATURE_openssl=OFF -DFEATURE_gssapi=OFF -DFEATURE_libproxy=OFF -DFEATURE_brotli=OFF
@@ -247,9 +249,9 @@ melty_component(qtbase DEPS zlib
     -DFEATURE_backtrace=OFF -DFEATURE_cups=OFF -DFEATURE_printsupport=OFF
     -DFEATURE_sql=OFF -DFEATURE_network=OFF -DFEATURE_testlib=OFF -DFEATURE_accessibility_atspi_bridge=OFF
     -DFEATURE_system_zlib=ON -DFEATURE_system_png=OFF -DFEATURE_system_jpeg=OFF
-    -DFEATURE_system_freetype=OFF -DFEATURE_system_harfbuzz=OFF -DFEATURE_system_pcre2=OFF
+    -DFEATURE_system_freetype=ON -DFEATURE_system_harfbuzz=OFF -DFEATURE_system_pcre2=OFF
     -DFEATURE_system_doubleconversion=OFF -DFEATURE_system_md4c=OFF -DFEATURE_system_libb2=OFF
-    -DFEATURE_freetype=ON -DFEATURE_harfbuzz=ON -DFEATURE_png=ON -DFEATURE_jpeg=ON
+    -DFEATURE_emojisegmenter=OFF -DFEATURE_freetype=ON -DFEATURE_harfbuzz=ON -DFEATURE_png=ON -DFEATURE_jpeg=ON
     -DFEATURE_gif=OFF -DFEATURE_ico=OFF -DFEATURE_sql_sqlite=OFF -DFEATURE_system_sqlite=OFF
     -DFEATURE_xcb_sm=OFF
   BUILD cmake --build @BLD@ -j ${J}
