@@ -5,15 +5,17 @@ against the previous build). Status as of 2026-12-20 below each idea: **done**, 
 
 ## Next (2026-12-24)
 
-For melty and [Meltor](https://github.com/illescasDaniel/meltor), which runs it. None is started; each one starts only when Daniel says so.
+For melty and [Meltor](https://github.com/illescasDaniel/meltor), which runs it. Each one starts only when Daniel says so.
 
 1. **movit: measure first.** Since v0.3.0 the graphics card is the limit (`perf-review.md`: 85-90 % busy, NVENC near 100 %
    at times), but only the CPU was ever profiled. Find out which movit steps take the time on a real video. If one or
    two stand out, try a small patch in `patches/movit` before a fork: merge steps, or skip layers that are fully
    covered. If it is mostly the encoder, stop there.
+   **Done (2026-12-25), closed:** a patch of movit gives 1-2 % at most.
 2. **Meltor: draw the scenes faster.** Probably the biggest gain for a whole video: a Blender scene of 2 s with Cycles
    took 15-18 minutes, longer than the export of a 15-minute video.
-3. **Meltor: smaller transparent clips.** They are ProRes 4444, about 2 GB for a scene of 45 s.
+   **Done** in Meltor 0.2.5.
+3. **Meltor: smaller transparent clips.** They are ProRes 4444, about 2 GB for a scene of 45 s. **Done** in Meltor 0.2.5.
 4. **A newer MLT.** Upstream is about 50 commits ahead of the base of our branch `melty`, with conflicts in the core files.
    It has three security fixes (XML, image sequences); not checked yet if they affect melty. Needs all picture, speed
    and crash checks and a release.

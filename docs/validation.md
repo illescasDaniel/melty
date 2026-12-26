@@ -214,7 +214,7 @@ v0.2.2 goes to 6.6 GB, and the 20 GB cap of the test killed one of three. Withou
 
 Not tested: other graphics cards and drivers, two graphics cards, `h264_nvenc` beyond a short render (it goes over RAM, as before).
 
-## Qt with fontconfig: text in SVG files (2026-12-25, branch `qt-fontconfig`, not released)
+## Qt with fontconfig: text in SVG files (2026-12-25, released in v0.3.1)
 
 Before, Qt found no fonts and drew a box for each letter. "Old" is v0.3.0, "Meltor" a version that chooses the fonts itself
 (`QT_QPA_FONTDIR` and a copy of the SVG file).
@@ -234,3 +234,31 @@ Before, Qt found no fonts and drew a box for each letter. "Old" is v0.3.0, "Melt
 
 Emoji in rotated text are left out, in both. Bold of a font without one is drawn only below 64 pixels, unless
 `QT_NO_SYNTHESIZED_BOLD_LIMIT` is set, as Meltor does. Qt alone still knows no list in `font-family` and no `font:` shorthand in SVG files: only Meltor handles these.
+
+## v0.3.1: the sound of cut sources is exact (2026-12-26, MLT `53662c5c`)
+
+A source that melt reads itself and that is cut anywhere but at its first frame had its sound in the wrong place. Two causes, both older
+than melty: FFmpeg drops the pre-skip of Opus again after a seek, and MLT didn't see it; and in a file without a picture, positions
+counted from the first packet, which begins with samples that the decoder drops.
+
+`validate/sound-cuts.sh` cuts noise at eight places and finds each cut in the original. The largest error:
+
+| source | v0.3.0 | v0.3.1 |
+|---|---|---|
+| Opus with a picture (.mkv, .mp4) | 6.5 ms early | exact ¹ |
+| .mp3 | 23 ms late | exact |
+| .m4a (AAC) | 21 ms late | exact |
+| .opus, .webm, .mka | 7 to 8 ms late, not at every cut | exact ¹ |
+| .ogg (Vorbis) | 2.7 ms late | exact |
+| .wav, .flac, .mov with PCM, .mp4 with AAC or MP3 | exact | exact |
+
+¹ within 1 ms in .mkv, .mka and .webm, whose times are in whole milliseconds; the same for every codec, before and after.
+
+Also: no more warning "Failed to open file (null)" in every render with movit.
+
+| check | result |
+|---|---|
+| Meltor renders against v0.3.0: website film (SDR, 3000 frames), demo (HLG, 1440 frames), with sound | decoded frames and sound identical |
+| six cuts with ASan and UBSan | clean, but for an older overflow in the numbers of a debug message (`find_first_pts`) |
+
+Not fixed: a raw `.aac` file can't be searched, so a cut of it plays from its start, as before.

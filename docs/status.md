@@ -71,6 +71,8 @@ What comes next: the list at the top of [ideas.md](ideas.md).
 - **Closed-chains fix (2026-12-23, released in v0.2.2)**: melt crashed when a playlist with `autoclose` closed a clip whose
   frames still waited for the encoder (short clips or gaps). Fixed in the MLT fork (`fix/closed-chains`, `1b9446c4`);
   `validate/autoclose.sh`, results at the end of `docs/validation.md`. Worth sending upstream.
+- **Exact sound of cut sources (2026-12-26, released in v0.3.1)**: Opus, MP3, AAC and Vorbis files were up to 23 ms off after a cut.
+  Fixed in the MLT fork (`fe8e26bb`, `53662c5c`); `validate/sound-cuts.sh`, results at the end of `docs/validation.md`. Worth sending upstream.
 - **Speed experiments (2026-12-21, `docs/perf-experiments.md`)**: the three winning patches (no input copy, deferred 420
   conversion, dropshadow fast path) are now MLT's default behaviour, no flags (fork branch `perf/speed`, pushed; the
   fork's `develop` keeps all experiments as opt-in flags): 54 s window 162 -> ~133 s (-18 %, 1.21x), bit-identical.
