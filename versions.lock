@@ -23,4 +23,4 @@ qtsvg              git      v6.10.3              77765f981c067cec8f250e13688e5be
 rnnoise            git      0.4.1-70f1d256ac     70f1d256acd4b34a572f999a05c87bf00b67730d  https://github.com/xiph/rnnoise.git                     main
 rnnoise-model      tarball  0a8755f8e2           0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37  https://media.xiph.org/rnnoise/models/rnnoise_data-0a8755f8e2d834eff6a54714ecc7d75f9932e845df35f8b59bc52a7cfe6e8b37.tar.gz
 rubberband         git      v4.0.0               1d95888bec3ae0a17c0c4af791810d5a63f6bc35  https://github.com/breakfastquay/rubberband.git
-mlt                git      7.43.0-gpu-864dbedd  864dbeddbe2e27e9a0a9a77997dba1e9f818176f  https://github.com/illescasDaniel/mlt.git  melty
+mlt                git      7.43.0-gpu-f3a2f3a3  f3a2f3a35a3f864185b245e4c90b2076d5ae458c  https://github.com/illescasDaniel/mlt.git  melty

@@ -7,7 +7,7 @@
 Renders patches of random colours and grey ramps through movit.lut3d and compares them with FFmpeg's tetrahedral lut3d: a table
 that changes nothing, a strong look in several sizes, and one with a DOMAIN (which FFmpeg reads wrong, so it is compared with
 the same look without one); SDR and HLG. Also half the strength, clips whose colours are not those of the video, words that some
-programs write into tables, and broken files, which have to be an error in the log and leave the picture as it is. HLG is less exact, also without a table: movit's HLG curve is a polynomial that is off by up to 5 steps near black.
+programs write into tables, and broken files, which have to be an error in the log and leave the picture as it is.
 Needs python3 with numpy and an X server (xvfb-run -a works; no graphics card needed). Prints the difference in steps of 10 bits.
 """
 import fcntl, os, subprocess, sys
@@ -68,20 +68,21 @@ def read(file, chain="null"):
     return a[:, PATCH // 2::PATCH, PATCH // 2::PATCH]  # the middle of each patch
 
 
-def melt(kind, out, properties, service="movit.lut3d", clip=None, broken=False):
-    """`kind`: the video, and the clip if that is not another one. Renders a project like Meltor's. (`melt file.mkv` without one doesn't always convert the colours the same way.)"""
+def melt(kind, out, properties, service="movit.lut3d", clip=None, broken=False, whole=False):
+    """`kind`: the video, and the clip if that is not another one. `whole`: the filter is on the whole video, not on the clip. Renders a project like Meltor's. (`melt file.mkv` without one doesn't always convert the colours the same way.)"""
     space, _, primaries, transfer = KIND[kind]
     prop = lambda ps: "".join(f'<property name="{k}">{v}</property>' for k, v in ps.items())
     here = os.getcwd()
+    filter = f'<filter in="0" out="39">{prop({"mlt_service": service, **properties})}</filter>'
     with open(f"{kind}.mlt", "w") as f:
         f.write(f'''<mlt LC_NUMERIC="C" producer="main"><profile width="{W}" height="{H}" progressive="1" sample_aspect_num="1" sample_aspect_den="1"
  display_aspect_num="16" display_aspect_den="9" frame_rate_num="25" frame_rate_den="1" colorspace="{space}"/>
 <playlist id="main"><property name="xml_retain">1</property></playlist>
 <producer id="black" in="0" out="39">{prop({"length": 40, "resource": 0, "mlt_service": "color", "mlt_image_format": "rgba", "set.test_audio": 0})}</producer>
 <producer id="p" in="0" out="39">{prop({"resource": f"{here}/{clip or kind}.mkv", "mlt_service": "avformat-novalidate", "audio_index": -1})}
-<filter in="0" out="39">{prop({"mlt_service": service, **properties})}</filter></producer>
+{"" if whole else filter}</producer>
 <tractor in="0" out="39">{prop({"shotcut": 1, "shotcut:processingMode": "Linear10GpuCpu", **({"shotcut:colorTransfer": transfer} if kind == "hlg" else {})})}
-<track producer="black"/><track producer="p"/><transition>{prop({"a_track": 0, "b_track": 1, "mlt_service": "movit.overlay", "disable": 1})}</transition></tractor></mlt>''')
+<track producer="black"/><track producer="p"/><transition>{prop({"a_track": 0, "b_track": 1, "mlt_service": "movit.overlay", "disable": 1})}</transition>{filter if whole else ""}</tractor></mlt>''')
     args = [f"{prefix}/bin/melt", f"{kind}.mlt", "-consumer", "qglsl", f"0=avformat:{out}", "terminate_on_pause=1", "real_time=-1", "0.mlt_image_format=yuv420p10",
             "0.an=1", "0.vcodec=ffv1", "0.pix_fmt=yuv420p10le", *(["0.color_primaries=bt2020", f"0.color_trc={transfer}"] if kind == "hlg" else [])]
     open(out, "w").close()  # never compare the picture of the render before
@@ -113,7 +114,7 @@ cube("domain.cube", 65, look, -0.5, 1.5)  # the points of look33, and more aroun
 for kind in ("sdr", "hlg"):
     picture(kind)
     space = KIND[kind][1].replace("nc", "")
-    exact, table_exact = (3, 4) if kind == "sdr" else (6, 8)
+    exact, table_exact = 3, 4
     reference = lambda table, space=space: f"scale=in_color_matrix={space}:in_range=tv:flags=accurate_rnd+full_chroma_int+full_chroma_inp,format=gbrpf32le,lut3d=file={table}:interp=tetrahedral,scale=out_color_matrix={space}:out_range=tv:flags=accurate_rnd+full_chroma_int"
     melt(kind, "plain.mkv", {"opacity": 1}, "movit.opacity")
     report(f"{kind}: no table", read("plain.mkv"), read(f"{kind}.mkv"), exact)
@@ -137,7 +138,11 @@ for kind, clip in (("sdr", "hlg"), ("hlg", "sdr"), ("sdr", "sd")):  # against wh
     melt(kind, "plain.mkv", {"opacity": 1}, "movit.opacity", clip)
     for table in ("same", "look33"):
         melt(kind, "out.mkv", table_of(table), clip=clip)
-        report(f"{clip} clip in {kind} video: {table}", read("out.mkv"), read("plain.mkv", reference(f"{table}.cube", space)), 8)
+        report(f"{clip} clip in {kind} video: {table}", read("out.mkv"), read("plain.mkv", reference(f"{table}.cube", space)), 4)
+for kind, clip in (("sdr", "sdr"), ("hlg", "hlg"), ("sdr", "hlg"), ("hlg", "sdr"), ("sdr", "sd")):
+    melt(kind, "clip.mkv", table_of("look33"), clip=clip)
+    melt(kind, "out.mkv", table_of("look33"), clip=clip, whole=True)
+    report(f"{clip} clip, {kind}: table on all", read("out.mkv"), read("clip.mkv"), 2)
 
 look17 = open("look17.cube").read()
 for name, text in {"bom": "\ufeff" + look17, "range": "LUT_3D_INPUT_RANGE 0.0 1.0\n" + look17, "word": "MADE_BY someone\n" + look17}.items():

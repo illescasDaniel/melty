@@ -92,6 +92,9 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
 
 They are commits on the fork, not patches here.
 
+The HLG curve of movit is a patch here (`patches/movit/0002-HLG-curve.patch`), because movit isn't our fork. MLT from 3f63ccb1 on
+needs it: `movit.lut3d` and `movit.convert` count on the real curve. Worth sending to ddennedy/movit.
+
 `rbpitch` (723c58f2) uses the finer engine of Rubber Band 4, which MLT's check of the version missed. It also fixes a
 crash: sound with more than 10 channels was written past the end of an array on the stack. Worth sending upstream.
 
