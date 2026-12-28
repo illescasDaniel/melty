@@ -181,6 +181,10 @@ print("melt. what it did")
 for name, args, code, words in (
     ("audio encoder that can't start", ["clip.mkv", "-consumer", "avformat:x.mkv", *FFV1, "acodec=libopus", "ar=44100"], 1, "libopus|audio"),
     ("... with an=1", ["clip.mkv", "-consumer", "avformat:x.mkv", *FFV1, "acodec=libopus", "ar=44100", "an=1"], 0, ""),
+    ("frames that are left out", ["color:red", "out=59", "-consumer", "avformat:size.mkv", "vcodec=ffv1", "real_time=2", "an=1"], 0, ""),
+    ("f=nosuch", ["clip.mkv", "-consumer", "avformat:x.mkv", *FFV1, "f=nosuch"], 1, "nosuch"),
+    ("acodec=nosuch", ["clip.mkv", "-consumer", "avformat:x.mkv", *FFV1, "acodec=nosuch"], 1, "nosuch"),
+    ("vcodec=nosuch", ["clip.mkv", "-consumer", "avformat:x.mkv", "real_time=-1", "vcodec=nosuch"], 1, "nosuch"),
     ("pix_fmt=nosuch", ["clip.mkv", "-consumer", "avformat:x.mkv", *FFV1, "pix_fmt=nosuch"], 1, "nosuch"),
     ("channels=0", ["clip.mkv", "-consumer", "avformat:x.mkv", *FFV1, "channels=0"], 1, "channels"),
     ("channels=99", ["clip.mkv", "-consumer", "avformat:x.mkv", *FFV1, "channels=99"], 1, "channels"),
@@ -202,10 +206,10 @@ for name, args, code, words in (
     text = f"exit code {status}"
     if words and not re.search(words, log):
         wrong, text = True, text + f", no message with {words}"
-    if name == "width and height" and not wrong:
+    if "avformat:size.mkv" in args and not wrong:
         video = subprocess.run([f"{prefix}/bin/ffprobe", "-v", "error", "-count_frames", "-show_entries", "stream=width,height,r_frame_rate,nb_read_frames", "-select_streams",
                                 "v", "-of", "csv=p=0", "size.mkv"], stdout=subprocess.PIPE, text=True).stdout.strip()
-        text, wrong = f"{text}, {video}", video != "320,192,30/1,30"
+        text, wrong = f"{text}, {video}", video != ("320,192,30/1,30" if name == "width and height" else "720,576,25/1,60")
     report(name, text, wrong)
 print(f"{bad} WRONG" if bad else "all right")
 sys.exit(bad > 0)

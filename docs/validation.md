@@ -359,8 +359,10 @@ with bugs older than melty. Now none is more than 2 steps off, or 4 where clips 
 - Clips of BT.601 and Rec. 709 after each other, with a filter on the track, all got the colours of the first one: movit's chain was
   used again, because its fingerprint had only the size and the format of its input.
 - The colour of `movit.rounded_shadow` was read with the curve of SDR in HLG videos.
-- movit filters crashed without OpenGL, also with `real_time` above 1 or below -1, whose threads have none. Now they give an error, and
-  the picture stays as it was.
+- movit filters crashed without OpenGL, also with `real_time` above 1 or below -1, whose threads have none. The picture
+  was white afterwards, with exit code 0. Now `melt` stops with an error and exit code 1.
+- The `avformat` consumer crashed when `real_time` above 0 left out the first frame of a video without sound, and an unknown
+  `f`, `acodec` or `vcodec` gave another format or a file without that stream. The first shows the last picture again, the others are errors.
 
 Projects of Shotcut that have an opacity in `movit.rect` look different, because it does something now. 62 projects without these
 cases are bit-identical (Mesa's software renderer).

@@ -30,7 +30,8 @@ failed=0
 sort -k3 -g -r "$both" | awk 'function abs(x) {return x < 0 ? -x : x}
   NR <= 15 {d = abs($3 - $6); e = abs($2 - $5); if (d > m) m = d; if (e > m) m = e
    printf "  %6d  %.2f %.2f  %.2f %.2f\n", $1, $2, $3, $5, $6}
-  END {ok = NR > 0 && m <= 2; printf "max |diff| on these: %.3f -> %s\n", m, (ok ? "PASS" : "FAIL"); exit !ok}' || failed=1
-[ "$na" = "$nb" ] || { echo "FAIL: different sample counts $na vs $nb"; failed=1; }
+  END {printf "max |diff| on these: %.3f\n", m; exit !(NR > 0 && m <= 2)}' || failed=1
+[ "$na" = "$nb" ] || { echo "different sample counts: $na vs $nb"; failed=1; }
+[ "$failed" = 0 ] && echo PASS || echo FAIL
 trash "$sa" "$sb" "$both"
 exit $failed

@@ -180,7 +180,7 @@ if [ -n "$ff" ] && [ -n "$fp" ]; then
   reds() { run "$ROOT/validate/reds.sh" "$t/a.mkv" "$t/$1.mkv" "${2:-1}"; }
   reds a; ok "reds.sh: PASS is 0" '[ $status = 0 ] && has PASS'
   reds red; ok "reds.sh: FAIL is 1" '[ $status = 1 ] && has FAIL'
-  reds short 5; ok "reds.sh: different lengths are 1 and counted" '[ $status = 1 ] && has "(6 vs 2)"'
+  reds short 5; ok "reds.sh: different lengths are 1 and counted" '[ $status = 1 ] && has "(6 vs 2)" && ! has PASS'
 else
   echo "skip  no ffmpeg: compare.sh and reds.sh"
 fi

@@ -153,14 +153,16 @@ N = length
 
 
 def survives(name, r, message):
-    ok = r.returncode >= 0 and message in r.stdout
-    line(name, "crash" if r.returncode < 0 else "ok" if ok else "no message", "ok", 1 - ok, 0)
+    """An error, which is not a crash, and a melt that says so."""
+    ok = r.returncode == 1 and message in r.stdout
+    line(name, "crash" if r.returncode < 0 else "ok" if ok else f"exit code {r.returncode}" if r.returncode != 1 else "no message", "ok", 1 - ok, 0)
 
 
 # Nothing can convert to movit here: an error in the log, but no crash and no picture out of wrong memory.
 W, H = 1920, 1080  # so much that reading it from a wrong place is noticed
-survives("movit filters without OpenGL", melt(project([(WHITE, [rect("50 50 100 50 0.5"), opacity(1)])]), ["avformat:out.mkv"], "real_time=-1", "an=1", "vcodec=ffv1"), "no conversion")
-survives("movit.overlay without OpenGL", melt(project([("709.mkv", []), (WHITE, [])]), ["avformat:out.mkv"], "real_time=-1", "an=1", "vcodec=ffv1"), "no conversion")
+survives("movit filters without OpenGL", melt(project([(WHITE, [rect("50 50 100 50 0.5"), opacity(1)])]), ["avformat:out.mkv"], "real_time=-1", "an=1", "vcodec=ffv1"), "use -consumer qglsl")
+survives("movit.overlay without OpenGL", melt(project([("709.mkv", []), (WHITE, [])]), ["avformat:out.mkv"], "real_time=-1", "an=1", "vcodec=ffv1"), "use -consumer qglsl")
+survives("the same with real_time=2", melt(project([("709.mkv", []), (WHITE, [])]), ["avformat:out.mkv"], "real_time=2", "an=1", "vcodec=ffv1"), "use -consumer qglsl")
 for n in (2, -2, -4):
     survives(f"movit in threads that have no OpenGL: real_time={n}", melt(project([(WHITE, [])]), ["qglsl", "0=avformat:out.mkv"], f"real_time={n}", "0.an=1", "0.vcodec=ffv1"), "OpenGL")
 sys.exit(1 if bad else 0)
