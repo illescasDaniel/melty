@@ -262,3 +262,45 @@ Also: no more warning "Failed to open file (null)" in every render with movit.
 | six cuts with ASan and UBSan | clean, but for an older overflow in the numbers of a debug message (`find_first_pts`) |
 
 Not fixed: a raw `.aac` file can't be searched, so a cut of it plays from its start, as before.
+
+## Colour tables on the GPU and Rubber Band (2026-12-28, not released)
+
+Tested in the container without an NVIDIA card: movit on Mesa's software renderer, ffv1 instead of NVENC. A run on a real card
+is still to do.
+
+`validate/lut3d.py PREFIX` renders test pictures with `movit.lut3d` and compares them with FFmpeg's `lut3d` (10 bits, so of 1023):
+
+| | mean difference | largest |
+|---|---|---|
+| SDR, tables with 17, 33 and 65 points, and with a `DOMAIN` | 0.19 | 3 |
+| HLG, the same tables | 0.26 | 7 |
+| no table, SDR and HLG (movit's own rounding) | 0.04 | 4 |
+| clips that don't match the video: HLG in SDR, SDR in HLG, SD in HD | 0.98 | 7 |
+| black, and a strength of 0 | 0 | 0 |
+
+13 broken files (empty, cut off, a 1D table, a huge size, NaN, binary) each give an error in the log and leave the picture as it
+is. A transparent layer with a table that changes nothing is identical to one without it.
+
+| check | result |
+|---|---|
+| renders without a table (plain, fade, saturation; SDR and HLG) against v0.3.1 | decoded frames identical |
+| `validate/sound-cuts.sh` | the same as v0.3.1 |
+| `validate/rbpitch.sh`: 1 to 16 channels at half and twice the speed | no crash; the pitch stays with up to 10 channels, and isn't corrected with more |
+| Meltor's tests with this prefix | pass |
+| libraries needed from the host (`scripts/check-prefix.sh`) | the same list |
+
+**`rbpitch` isn't in time**: in a clip at half, 1.5 or 2 times the speed, the sound comes 126 to 143 ms late, and the first samples
+are repeated. MLT doesn't take off the delay of Rubber Band. With the older engine it was 30 to 83 ms; the finer one is slower to start,
+but it is the better one and the one MLT means to use (fork commit 723c58f2). Shotcut projects play with the right pitch now, but not
+exactly in time. Meltor writes that sound with FFmpeg before the mix, so it isn't affected.
+
+### Found in MLT's movit module, not changed
+
+Both are older than melty, and a fix would change how finished videos look, so they need a decision:
+
+- **HLG is blended on the Rec.709 curve.** The HLG curve isn't applied inside the chain. Both directions
+  leave it out, so a clip alone is right, but fades, blends, blurs and scaling of an HLG video don't work in linear light.
+- **BT.2020 is read and written with the matrix of Rec.709**, because of a missing `break` in `movit.convert`. The two undo each other as well,
+  as long as nothing in between needs the real colours.
+
+`movit.lut3d` corrects both for itself. If either is fixed, it has to change too; `validate/lut3d.py` shows it.

@@ -79,12 +79,26 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
   (`scripts/freetype-png.sh`). Without it Qt leaves gaps. `patches/qtbase/0001`: with `QT_QPA_FONTDIR` set, Qt takes only
   the fonts of that folder, as it did without fontconfig. Meltor chooses the fonts itself that way, and gets the same
   picture from this build and from older ones.
-- **MLT**: modules `avformat movit qt6 rnnoise xml normalize xine` (+ core), `GPL=ON GPL3=OFF RELOCATABLE=ON`.
+- **Rubber Band** 4.0.0 (since 2026-12-28, for MLT's `rbpitch`): meson, shared library only, with its built-in FFT and
+  resampler, so it needs no other library; no command, plugins, JNI or tests. 0.7 MB.
+- **MLT**: modules `avformat movit qt6 rnnoise xml normalize xine rubberband` (+ core), `GPL=ON GPL3=OFF RELOCATABLE=ON`.
   With `RELOCATABLE`, melt finds `lib/mlt-7`, `share/mlt-7` and `share/movit` from `/proc/self/exe`/.. and
   **ignores `MLT_REPOSITORY` and `MLT_MOVIT_PATH`** (it still honours `MLT_DATA`, `MLT_PROFILES_PATH`).
 - **opus** 1.6.1 without the DNN features (DRED/OSCE/deep PLC, which need a model download). The system libopus
   1.6.1 that encoded v2's Opus has them compiled in; FFmpeg's encoder doesn't request DRED, so this should not change
   the packets, but it is a difference to remember if they differ.
+
+## Changes of MLT
+
+They are commits on the fork, not patches here.
+
+`rbpitch` (723c58f2) uses the finer engine of Rubber Band 4, which MLT's check of the version missed. It also fixes a
+crash: sound with more than 10 channels was written past the end of an array on the stack. Worth sending upstream.
+
+**`movit.lut3d`** (864dbedd): a `.cube` 3D table (`resource`) on the graphics card, tetrahedral like FFmpeg's `lut3d`, with
+`strength` from 0 to 1 that can have keyframes. It works on the values as they are in the file (R'G'B', Rec.709 or HLG), as
+`avfilter.lut3d` does, so the same table gives the same picture. It takes `LUT_3D_SIZE` 2 to 129, `DOMAIN_MIN`,
+`DOMAIN_MAX` and Resolve's `LUT_3D_INPUT_RANGE`, and skips other words, comments and a byte order mark. With a broken file it logs an error and leaves the picture as it is. Transparency stays.
 
 ## Relocation
 
@@ -107,6 +121,10 @@ with `ldd`, and no absolute RUNPATH.
   --localstatedir=/var`, so it reads the host's `/etc/fonts/fonts.conf`, fonts and caches like any program there;
   installed via a DESTDIR stage (only the prefix part is copied). Its XML parser is our libxml2. The container gets
   gperf, gettext and autopoint for it. harfbuzz is built without its subset/raster/vector/gpu libraries, png and zlib.
+- A module of MLT with a missing symbol builds and passes `check-prefix.sh`; it shows only as "failed to load" when melt starts.
+  `movit.lut3d` needed `#include <Eigen/LU>` for that reason. `ldd -r lib/mlt-7/*.so` finds it.
+- `qglsl` renders of fewer than about 25 frames can give an empty file, and `melt file.mkv` without a project isn't
+  repeatable in its colours. Tests use a `.mlt` with 40 frames or more.
 - zimg 3.0.6 has a nested submodule (googletest, tests only); `pins.sh` initialises nested submodules shallow.
 - `build.sh --native` needs meson, nasm and patchelf, which this host (CachyOS) doesn't have installed; only the
   container path has been run so far.

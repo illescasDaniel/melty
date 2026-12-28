@@ -72,6 +72,8 @@ So the render needs exactly **8 modules**: `core avformat movit qt6 rnnoise xml 
 - **plus, plusgpl, rubberband, sox, frei0r, ladspa, opencv, vid.stab, sdl2, glaxnimate, spatialaudio, kdenlive,
   oldfilm, openfx, decklink, jackrack, rtaudio, vorbis** are not needed. None of them is in the minimal set, and that
   set's output is identical.
+- Since 2026-12-28 melty also builds **rubberband**, for clips at another speed (`rbpitch`): not for these renders, but
+  Shotcut writes it into projects, and without the module the pitch changed.
 - The GPU render is deterministic: two runs with all modules gave the same framemd5 on 180 frames.
 
 ## 3. Libraries those modules need
@@ -95,7 +97,7 @@ and of the audio pass), plus the build files of each module.
 
 - **libebur128**: only MLT's plus module links it, for its loudness filters. plus isn't in the minimal set.
   pymlt-gpu measures loudness with FFmpeg's own `ebur128` filter, which is native in libavfilter.
-- **rubberband, sox, libsamplerate**: their MLT modules aren't in the minimal set (§2).
+- **rubberband, sox, libsamplerate**: their MLT modules aren't in the minimal set (§2). (rubberband is built since 2026-12-28.)
 - **x264, x265, libaom, SVT-AV1, libvpx, libvmaf, whisper.cpp, OpenCV, frei0r, LADSPA, glaxnimate**: Shotcut ships
   them for its GUI and other exports. Our renders only decode the 5 source formats below and encode with NVENC.
 

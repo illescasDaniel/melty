@@ -273,10 +273,18 @@ melty_component(rnnoise IN_SOURCE
   BUILD make -j ${J}
   INSTALL make install)
 
-# MLT: only the 8 modules a render needs (docs/inventory.md §2). GPL on, GPL3 off, RELOCATABLE (modules, data and
+# Rubber Band: keeps the pitch of sound that plays faster or slower (MLT's rbpitch, used by timewarp). Its own FFT and
+# resampler, so it needs nothing else.
+melty_component(rubberband
+  CONFIGURE meson setup @BLD@ @SRC@ ${MESON_COMMON} -Dfft=builtin -Dresampler=builtin -Djni=disabled -Dladspa=disabled
+    -Dlv2=disabled -Dvamp=disabled -Dcmdline=disabled -Dtests=disabled
+  BUILD ninja -C @BLD@ -j ${J}
+  INSTALL ninja -C @BLD@ install)
+
+# MLT: only the 8 modules a render needs (docs/inventory.md §2), and rubberband for clips at another speed. GPL on, GPL3 off, RELOCATABLE (modules, data and
 # movit shaders are found from bin/melt's location). Release (-O3), as Shotcut builds it.
 set(MLT_MODS_OFF DECKLINK FREI0R GDK GLAXNIMATE_QT6 JACKRACK KDENLIVE NDI OLDFILM OPENCV OPENFX PLACEBO PLUS PLUSGPL
-  RESAMPLE RTAUDIO RUBBERBAND SDL1 SDL2 SOX SPATIALAUDIO VIDSTAB VORBIS)
+  RESAMPLE RTAUDIO SDL1 SDL2 SOX SPATIALAUDIO VIDSTAB VORBIS)
 set(MLT_OFF "")
 foreach(m IN LISTS MLT_MODS_OFF)
   list(APPEND MLT_OFF -DMOD_${m}=OFF)
@@ -290,12 +298,13 @@ if(MELTY_SANITIZE)
     list(APPEND MLT_SAN "-DCMAKE_${k}_LINKER_FLAGS=-fsanitize=${MELTY_SANITIZE}")
   endforeach()
 endif()
-melty_component(mlt DEPS ffmpeg libxml2 movit qtbase qtsvg rnnoise fftw
+melty_component(mlt DEPS ffmpeg libxml2 movit qtbase qtsvg rnnoise rubberband fftw
   CONFIGURE cmake -S @SRC@ -B @BLD@ ${CMAKE_COMMON}
     "-DCMAKE_C_FLAGS_RELEASE=${MLT_REL}" "-DCMAKE_CXX_FLAGS_RELEASE=${MLT_REL}" ${MLT_SAN}
     -DGPL=ON -DGPL3=OFF -DRELOCATABLE=ON -DBUILD_TESTING=OFF -DBUILD_DOCS=OFF -DCLANG_FORMAT=OFF
     -DBUILD_TESTS_WITH_QT6=OFF -DUSE_LADSPA=OFF -DUSE_LV2=OFF -DUSE_VST2=OFF -DUSE_AVDEVICE=ON
     -DMOD_AVFORMAT=ON -DMOD_MOVIT=ON -DMOD_QT6=ON -DMOD_RNNOISE=ON -DMOD_XML=ON -DMOD_NORMALIZE=ON -DMOD_XINE=ON
+    -DMOD_RUBBERBAND=ON
     ${MLT_OFF} -DCMAKE_DISABLE_FIND_PACKAGE_SDL2=ON
   BUILD cmake --build @BLD@ -j ${J}
   INSTALL cmake --install @BLD@)
