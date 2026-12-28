@@ -274,8 +274,9 @@ is still to do.
 |---|---|---|
 | SDR, tables with 17, 33 and 65 points, and with a `DOMAIN` | 0.19 | 3 |
 | HLG, the same tables (0.26 and 7 before the HLG curve below) | 0.19 | 3 |
-| no table, SDR and HLG (movit's own rounding) | 0.04 | 4 |
-| clips that don't match the video: HLG in SDR, SDR in HLG, SD in HD | 0.30 | 2 |
+| no table, SDR and HLG (movit's own rounding) | 0.03, 0.00 | 3 |
+| the table on the whole video instead of its clip, SDR and HLG | 0.06 | 1 |
+| clips that don't match the video: HLG in SDR, SDR in HLG, SD in HD | 0.29 | 3 |
 | black, and a strength of 0 | 0 | 0 |
 
 13 broken files (empty, cut off, a 1D table, a huge size, NaN, binary) each give an error in the log and leave the picture as it
@@ -302,14 +303,20 @@ steps of 10 bits (movit on Mesa's software renderer, ffv1):
 | | v0.3.1 | now |
 |---|---|---|
 | a clip alone | 3 | 1 |
+| a dark clip (0 to 8 % of the signal) | | 1 |
+| a filter on the whole video, or on a project that is a clip | 270 ¹ | 1 |
 | a clip over another one, half and 20 % transparent | 146, 228 | 1 |
 | half faded to black | 146 | 1 |
 | a clip over a plain colour or an SDR clip | 217 | 1 |
 | a clip with a processor filter (8-bit RGBA: rounded corners, crop) | 51 | 4 |
 | an SDR clip, an SDR image in an HLG video | 89, 29 | 1, 2 |
-| SDR video: a clip, an HLG clip | 1, 16 | 1, 2 |
+| SDR video: a clip | 1 | 1 |
+| SDR video: an HLG clip, alone, over an SDR clip or a plain colour, or under an SDR clip | up to 240 ¹ | 3 |
 
-SDR renders (plain, fade, saturation) are identical to v0.3.1. Five things were wrong, all older than melty:
+¹ with other test pictures, by the review of the fork's PR
+
+SDR renders (plain, fade, saturation, corners; Rec.709 and SD videos) are identical to v0.3.1, but for a filter on the whole video
+over an SD clip: its primaries were lost there. Six things were wrong, all older than melty:
 
 - movit's gamma effects registered the coefficients of the lower part of the HLG curve for the upper one too, and those were a fit of
   Rec.709. The unused ones for the upper part are 240 steps off, so they could not just be registered. `patches/movit/0002` has the
@@ -317,10 +324,19 @@ SDR renders (plain, fade, saturation) are identical to v0.3.1. Five things were 
 - `movit.convert` read and wrote BT.2020 with the matrix of Rec.709 (a missing `break`).
 - `movit.convert` wrote the primaries of the lowest layer, not those of the video.
 - `movit.convert` took every RGB picture as Rec.709.
-- `avformat` said that a BT.2020 file decoded as RGB has the primaries of Rec.709.
+- `avformat` said that a file that is RGB itself (`gbrp`) and has BT.2020 primaries has those of Rec.709.
+- A frame that takes its picture from another one (a track, the whole video, a project as a clip) lost its primaries, so a filter there
+  converted the colours twice.
 
-An SDR picture keeps its values in an HLG video, as before: its white is the peak of HLG. Converting it is up to the program that
-writes the project.
+Greys of an SDR picture keep their values in an HLG video, as before, so its white is the peak of HLG; colours are converted from
+Rec.709 to BT.2020 primaries. The same the other way round, for an HLG clip in an SDR video, wherever it lies: before, that depended on
+the layers below. Real conversion (tone mapping) is up to the program that writes the project.
+
+The darkest steps of HLG are as small as the smallest half-float numbers of a graphics card. Mesa has them; so run `validate/hlg.py` on the
+RTX 4070 before a release and look at "a dark clip" and the greys.
+
+Still wrong, and older: a file that is RGB itself (`gbrp`, QuickTime Animation, RGB H.264) becomes 8-bit Y'CbCr with the matrix of Rec.601 in
+`avformat`, which is then read as Rec.709 (up to 84 steps off).
 
 **What Meltor has to change when it pins this**, measured with this prefix:
 

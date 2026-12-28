@@ -61,8 +61,10 @@ What comes next: the list at the top of [ideas.md](ideas.md).
   the pin stays on its branch `melty`. Built and checked in a container without an NVIDIA card (end of `docs/validation.md`).
   To do: a render on a real card, then a release, then Meltor's pin.
 - **Not released (2026-12-28)**: HLG videos are blended in linear light, with the colours of BT.2020 (`patches/movit/0002`, the last
-  two commits of PR 1 of the MLT fork; numbers at the end of `docs/validation.md`). Fades and blends of HLG videos look different.
-  To do: compare a real HLG video, then the changes in Meltor that are listed there, together with its pin.
+  three commits of PR 1 of the MLT fork; numbers at the end of `docs/validation.md`). Fades and blends of HLG videos look different.
+  To do: `validate/hlg.py` on the RTX 4070 (look at the dark clip and the greys), compare a real HLG video, then the changes in
+  Meltor that are listed there, together with its pin. For Daniel to decide: §5 of the proposal compares with an export that
+  has the old blends, so for HLG it needs a new one to compare with.
 
 - **Speed review (2026-12-23, `docs/perf-review.md`, results at its end)**: every patch built and timed on v0.2.2. Kept, on by
   default and released in v0.3.0: frames go from the GPU straight to NVENC, held clips and stills are uploaded once, and ProRes
