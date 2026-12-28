@@ -38,7 +38,6 @@ while read -r name version pin key; do
     for d in fastfeat safestringlib; do cp "$src/third_party/$d/LICENSE" "$L/$name/LICENSE.$d"; done
   fi
   # Qt's libpng is compiled into freetype too (scripts/freetype-png.sh).
-  if [ "$name" = rubberband ]; then for d in kissfft speex; do cp "$src/src/ext/$d/COPYING" "$L/$name/COPYING.$d"; done; fi
   if [ "$name" = freetype ]; then cp "$ROOT/sources/qtbase/src/3rdparty/libpng/LICENSE" "$L/$name/LICENSE.libpng"; fi
   [ -z "$(ls -A "$L/$name")" ] && [ -f "$src/README" ] && cp "$src/README" "$L/$name/"
 done < "$WORK/component-keys.txt"

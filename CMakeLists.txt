@@ -281,7 +281,7 @@ melty_component(rubberband
   BUILD ninja -C @BLD@ -j ${J}
   INSTALL ninja -C @BLD@ install)
 
-# MLT: only the 9 modules a render needs (docs/inventory.md §2). GPL on, GPL3 off, RELOCATABLE (modules, data and
+# MLT: only the 8 modules a render needs (docs/inventory.md §2), and rubberband for clips at another speed. GPL on, GPL3 off, RELOCATABLE (modules, data and
 # movit shaders are found from bin/melt's location). Release (-O3), as Shotcut builds it.
 set(MLT_MODS_OFF DECKLINK FREI0R GDK GLAXNIMATE_QT6 JACKRACK KDENLIVE NDI OLDFILM OPENCV OPENFX PLACEBO PLUS PLUSGPL
   RESAMPLE RTAUDIO SDL1 SDL2 SOX SPATIALAUDIO VIDSTAB VORBIS)

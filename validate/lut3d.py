@@ -10,12 +10,17 @@ the same look without one); SDR and HLG. Also half the strength, clips whose col
 programs write into tables, and broken files, which have to be an error in the log and leave the picture as it is.
 Needs python3 with numpy and an X server (xvfb-run -a works; no graphics card needed). Prints the difference in steps of 10 bits.
 """
-import os, subprocess, sys
+import fcntl, os, subprocess, sys
 import numpy as np
 
 prefix = os.path.realpath(sys.argv[1])
 work = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.realpath(__file__)), "../build/lut3d")
 os.makedirs(work, exist_ok=True)
+here = os.path.dirname(os.path.realpath(__file__))
+gpu = subprocess.run(["bash", "-c", f'[ ! -f "{here}/local.env" ] || . "{here}/local.env"; printf %s "${{MELTY_WORK:-}}"'], stdout=subprocess.PIPE, text=True).stdout
+if gpu:  # one job on the graphics card at a time
+    lock = open(f"{gpu}/.gpu.lock", "w")
+    fcntl.flock(lock, fcntl.LOCK_EX)
 os.chdir(work)
 W, H, PATCH = 640, 360, 20
 MLT = f"{prefix}/share/mlt-7"
@@ -63,7 +68,7 @@ def read(file, chain="null"):
     return a[:, PATCH // 2::PATCH, PATCH // 2::PATCH]  # the middle of each patch
 
 
-def melt(kind, out, properties, service="movit.lut3d", clip=None):
+def melt(kind, out, properties, service="movit.lut3d", clip=None, broken=False):
     """`kind`: the video, and the clip if that is not another one. Renders a project like Meltor's. (`melt file.mkv` without one doesn't always convert the colours the same way.)"""
     space, _, primaries, transfer = KIND[kind]
     prop = lambda ps: "".join(f'<property name="{k}">{v}</property>' for k, v in ps.items())
@@ -79,7 +84,11 @@ def melt(kind, out, properties, service="movit.lut3d", clip=None):
 <track producer="black"/><track producer="p"/><transition>{prop({"a_track": 0, "b_track": 1, "mlt_service": "movit.overlay", "disable": 1})}</transition></tractor></mlt>''')
     args = [f"{prefix}/bin/melt", f"{kind}.mlt", "-consumer", "qglsl", f"0=avformat:{out}", "terminate_on_pause=1", "real_time=-1", "0.mlt_image_format=yuv420p10",
             "0.an=1", "0.vcodec=ffv1", "0.pix_fmt=yuv420p10le", *(["0.color_primaries=bt2020", f"0.color_trc={transfer}"] if kind == "hlg" else [])]
+    open(out, "w").close()  # never compare the picture of the render before
     r = subprocess.run(args, env=ENV, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
+    # Without a graphics card, xvfb and Mesa can fail while melt closes: the picture counts.
+    if not os.path.getsize(out) or (r.returncode < 0 and not broken):
+        sys.exit(f"{r.stdout}\nWRONG: melt made no {out}, status {r.returncode}")
     return r.returncode, r.stdout
 
 
@@ -106,12 +115,10 @@ for kind in ("sdr", "hlg"):
     space = KIND[kind][1].replace("nc", "")
     exact, table_exact = 3, 4
     reference = lambda table, space=space: f"scale=in_color_matrix={space}:in_range=tv:flags=accurate_rnd+full_chroma_int+full_chroma_inp,format=gbrpf32le,lut3d=file={table}:interp=tetrahedral,scale=out_color_matrix={space}:out_range=tv:flags=accurate_rnd+full_chroma_int"
-    code, log = melt(kind, "plain.mkv", {"opacity": 1}, "movit.opacity")
+    melt(kind, "plain.mkv", {"opacity": 1}, "movit.opacity")
     report(f"{kind}: no table", read("plain.mkv"), read(f"{kind}.mkv"), exact)
     for table in ("same", "look17", "look33", "look65", "domain"):
-        code, log = melt(kind, "out.mkv", table_of(table))
-        if code:
-            print(log)
+        melt(kind, "out.mkv", table_of(table))
         report(f"{kind}: {table}", read("out.mkv"), read(f"{kind}.mkv", reference("look33.cube" if table == "domain" else f"{table}.cube")),
                table_exact)
         if table == "look33":
@@ -146,7 +153,7 @@ for name, text in {"none": None, "empty": "", "short": "LUT_3D_SIZE 2\n0 0 0\n",
     if text is not None:
         with open(f"bad-{name}.cube", "w") as f:
             f.write(text)
-    code, log = melt("sdr", "out.mkv", table_of(f"bad-{name}"))
+    code, log = melt("sdr", "out.mkv", table_of(f"bad-{name}"), broken=True)
     said = [l for l in log.splitlines() if f"bad-{name}.cube: " in l]
     changed = np.abs(read("out.mkv") - unchanged).max()
     wrong = code < 0 or not said or changed > 0
