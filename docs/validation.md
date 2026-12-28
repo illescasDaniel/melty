@@ -285,6 +285,7 @@ is. A transparent layer with a table that changes nothing is identical to one wi
 |---|---|
 | renders without a table (plain, fade, saturation; SDR and HLG) against v0.3.1 | decoded frames identical |
 | `validate/sound-cuts.sh` | the same as v0.3.1 |
+| `validate/rbpitch.sh`: 1 to 16 channels at half and twice the speed | no crash; the pitch stays with up to 10 channels, and isn't corrected with more |
 | Meltor's tests with this prefix | pass |
 | libraries needed from the host (`scripts/check-prefix.sh`) | the same list |
 

@@ -93,7 +93,8 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
 Changes of MLT normally go to the fork. The two in `patches/mlt` are patches here because they were written without access
 to the fork; they apply to the pinned commit and can become commits there (then delete the patches and move the pin).
 
-`0002-rbpitch-rubberband-4` lets `rbpitch` use the finer engine of Rubber Band 4; MLT's check of the version missed it.
+`0002-rbpitch` lets `rbpitch` use the finer engine of Rubber Band 4, which MLT's check of the version missed. It also fixes a
+crash: sound with more than 10 channels was written past the end of an array on the stack. Worth sending upstream.
 
 `0001-movit-lut3d` adds **`movit.lut3d`**: a `.cube` 3D table (`resource`) on the graphics card, tetrahedral like FFmpeg's `lut3d`, with
 `strength` from 0 to 1 that can have keyframes. It works on the values as they are in the file (R'G'B', Rec.709 or HLG), as
