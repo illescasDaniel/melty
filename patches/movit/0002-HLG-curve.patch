@@ -1,0 +1,231 @@
+movit: HLG with its own curve. The gamma effects registered the coefficients of the lower part for the upper one too, and those
+were the ones of Rec. 709, so everything between two pictures in HLG (fades, blends, scaling) worked on the Rec. 709 curve. The
+coefficients that were meant for the upper part are up to 240 of 876 steps off when compressing, so HLG has the exact formulas of
+BT.2100 now. The other curves are the same as before. GPL-2.0-or-later, like the files it changes.
+
+--- a/gamma_compression_effect.cpp
++++ b/gamma_compression_effect.cpp
+@@ -10,14 +10,11 @@
+ 
+ GammaCompressionEffect::GammaCompressionEffect()
+ 	: destination_curve(GAMMA_LINEAR)
+-	, uniform_lambda(1.0)
+ {
+ 	register_int("destination_curve", (int *)&destination_curve);
+ 	register_uniform_float("linear_scale", &uniform_linear_scale);
+ 	register_uniform_float_array("c", uniform_c, 5);
+-	register_uniform_float_array("clog", uniform_c, 5);
+ 	register_uniform_float("beta", &uniform_beta);
+-	register_uniform_float("lambda", &uniform_lambda);
+ }
+ 
+ string GammaCompressionEffect::output_fragment_shader()
+@@ -27,10 +24,14 @@
+ 	}
+ 	if (destination_curve == GAMMA_sRGB ||
+ 	    destination_curve == GAMMA_REC_709 ||  // Also includes Rec. 601, and 10-bit Rec. 2020.
+-	    destination_curve == GAMMA_REC_2020_12_BIT ||
+-		destination_curve == GAMMA_HLG) {
++	    destination_curve == GAMMA_REC_2020_12_BIT) {
+ 		return read_file("gamma_compression_effect.frag");
+ 	}
++	if (destination_curve == GAMMA_HLG) {
++		// ITU-R BT.2100. The upper part is a logarithm, not a power curve,
++		// so the shader has the exact formulas and needs none of the uniforms.
++		return "#define CURVE_HLG 1\n" + read_file("gamma_compression_effect.frag");
++	}
+ 	assert(false);
+ }
+ 
+@@ -118,27 +119,6 @@
+ 		uniform_c[4] = -0.09256205770;
+ 		uniform_beta = 0.0181;
+ 	}
+-	if (destination_curve == GAMMA_HLG) {
+-		// ITU-R BT.2100 HLG OETF
+-		// See https://github.com/ampas/aces-core/blob/dev/lib/Lib.Academy.DisplayEncoding.ctl
+-		// HLG is defined as a piecewise function:
+-		// For 0 <= x <= 1/12: y = sqrt(3 * x) (gamma curve in uniform_c)
+-		// For x > 1/12: y = a * log(12 * x - b) + c (logarithmic curve in uniform_clog)
+-		// Approximate the curves using a polynomial fit.
+-		uniform_linear_scale = 0.0;
+-		uniform_beta = 0.0;
+-		uniform_lambda = 1.0/12.0;
+-		uniform_c[0] = -0.08541688528;
+-		uniform_c[1] = 1.292793370;
+-		uniform_c[2] = -0.4070417645;
+-		uniform_c[3] = 0.2923891828;
+-		uniform_c[4] = -0.09273699351;
+-		uniform_clog[0] = 0.2956430364;
+-		uniform_clog[1] = 3.053077112;
+-		uniform_clog[2] = -6.603120539;
+-		uniform_clog[3] = 6.900197720;
+-		uniform_clog[4] = -2.646605002;
+-	}
+ }
+ 
+ }  // namespace movit
+--- a/gamma_compression_effect.frag
++++ b/gamma_compression_effect.frag
+@@ -1,11 +1,9 @@
+ // Compress gamma curve.
+ 
+-// Implicit uniforms:
++// Implicit uniforms (not for HLG):
+ // uniform float PREFIX(linear_scale);
+ // uniform float PREFIX(c)[5];
+-// uniform float PREFIX(clog)[5];
+ // uniform float PREFIX(beta);
+-// uniform float PREFIX(lambda);
+ 
+ vec4 FUNCNAME(vec2 tc) {
+ 	vec4 x = INPUT(tc);
+@@ -14,16 +12,23 @@
+ 	// are not valid outside that range, so clamp before we do anything else.
+ 	x.rgb = clamp(x.rgb, 0.0, 1.0);
+ 
++#ifdef CURVE_HLG
++	// ITU-R BT.2100, the HLG OETF.
++	vec3 a = sqrt(3.0 * x.rgb);
++	vec3 b = 0.17883277 * log(max(12.0 * x.rgb - 0.28466892, vec3(0.1))) + 0.55991073;
++	x = vec4(mix(a, b, vec3(greaterThan(x.rgb, vec3(1.0 / 12.0)))), x.a);
++#else
+ 	vec3 a = x.rgb * PREFIX(linear_scale);
+ 
+ 	// Fourth-order polynomial approximation to pow(). See the .cpp file for details.
+ 	vec3 s = sqrt(x.rgb);
+ 	vec3 b = PREFIX(c)[0] + (PREFIX(c)[1] + (PREFIX(c)[2] + (PREFIX(c)[3] + PREFIX(c)[4] * s) * s) * s) * s;
+-	vec3 c = PREFIX(clog)[0] + (PREFIX(clog)[1] + (PREFIX(clog)[2] + (PREFIX(clog)[3] + PREFIX(clog)[4] * s) * s) * s) * s;
+ 
+ 	vec3 f = vec3(greaterThan(x.rgb, vec3(PREFIX(beta))));
+-	vec3 g = vec3(greaterThan(x.rgb, vec3(PREFIX(lambda))));
+-	x = vec4(mix(mix(a, b, f), c, g), x.a);
++	x = vec4(mix(a, b, f), x.a);
++#endif
+ 
+ 	return x;
+ }
++
++#undef CURVE_HLG
+--- a/gamma_compression_effect.h
++++ b/gamma_compression_effect.h
+@@ -37,7 +37,7 @@
+ 
+ private:
+ 	GammaCurve destination_curve;
+-	float uniform_linear_scale, uniform_c[5], uniform_clog[5], uniform_beta, uniform_lambda;
++	float uniform_linear_scale, uniform_c[5], uniform_beta;
+ };
+ 
+ }  // namespace movit
+--- a/gamma_expansion_effect.cpp
++++ b/gamma_expansion_effect.cpp
+@@ -10,14 +10,11 @@
+ 
+ GammaExpansionEffect::GammaExpansionEffect()
+ 	: source_curve(GAMMA_LINEAR)
+-	, uniform_lambda(1.0)
+ {
+ 	register_int("source_curve", (int *)&source_curve);
+ 	register_uniform_float("linear_scale", &uniform_linear_scale);
+ 	register_uniform_float_array("c", uniform_c, 5);
+-	register_uniform_float_array("clog", uniform_c, 5);
+ 	register_uniform_float("beta", &uniform_beta);
+-	register_uniform_float("lambda", &uniform_lambda);
+ }
+ 
+ string GammaExpansionEffect::output_fragment_shader()
+@@ -27,10 +24,14 @@
+ 	}
+ 	if (source_curve == GAMMA_sRGB ||
+ 	    source_curve == GAMMA_REC_709 ||  // Also includes Rec. 601, and 10-bit Rec. 2020.
+-	    source_curve == GAMMA_REC_2020_12_BIT ||
+-		source_curve == GAMMA_HLG) {
++	    source_curve == GAMMA_REC_2020_12_BIT) {
+ 		return read_file("gamma_expansion_effect.frag");
+ 	}
++	if (source_curve == GAMMA_HLG) {
++		// ITU-R BT.2100. The upper part is a logarithm, not a power curve,
++		// so the shader has the exact formulas and needs none of the uniforms.
++		return "#define CURVE_HLG 1\n" + read_file("gamma_expansion_effect.frag");
++	}
+ 	assert(false);
+ }
+ 
+@@ -129,26 +130,6 @@
+ 		uniform_c[4] = -0.04213877222;
+ 		uniform_beta = 0.0181 * 4.5;
+ 	}
+-	if (source_curve == GAMMA_HLG) {
+-		// ITU-R BT.2100 HLG EOTF
+-		// HLG is defined as a piecewise function:
+-		// For 0 <= x <= 0.5: y = pow(x, 2) / 3 (gamma curve in uniform_c)
+-		// For x > 0.5: y = (exp((x - c) / a) + b) / 12 (logarithmic curve in uniform_clog)
+-		// Approximate the curve using a polynomial fit.
+-		uniform_linear_scale = 0.0;
+-		uniform_beta = 0.0;
+-		uniform_lambda = 0.5;
+-		uniform_c[0] = 0.005137028744;
+-		uniform_c[1] = 0.09802596889;
+-		uniform_c[2] = 0.7255768864;
+-		uniform_c[3] = 0.2135067966;
+-		uniform_c[4] = -0.04225094667;
+-		uniform_clog[0] = 1.590301927;
+-		uniform_clog[1] = -9.971298321;
+-		uniform_clog[2] = 24.13609081;
+-		uniform_clog[3] = -26.11686805;
+-		uniform_clog[4] = 11.36168973;
+-	}
+ }
+ 
+ }  // namespace movit
+--- a/gamma_expansion_effect.frag
++++ b/gamma_expansion_effect.frag
+@@ -1,24 +1,30 @@
+ // Expand gamma curve.
+ 
+-// Implicit uniforms:
++// Implicit uniforms (not for HLG):
+ // uniform float PREFIX(linear_scale);
+ // uniform float PREFIX(c)[5];
+-// uniform float PREFIX(clog)[5];
+ // uniform float PREFIX(beta);
+-// uniform float PREFIX(lambda);
+ 
+ vec4 FUNCNAME(vec2 tc) {
+ 	vec4 x = INPUT(tc);
+ 
++#ifdef CURVE_HLG
++	// ITU-R BT.2100, the inverse of the HLG OETF, from 0 to 1. There is no light below 0.
++	vec3 s = max(x.rgb, vec3(0.0));
++	vec3 a = s * s * (1.0 / 3.0);
++	vec3 b = (exp((s - 0.55991073) * (1.0 / 0.17883277)) + 0.28466892) * (1.0 / 12.0);
++	x = vec4(mix(a, b, vec3(greaterThan(s, vec3(0.5)))), x.a);
++#else
+ 	vec3 a = x.rgb * PREFIX(linear_scale);
+ 
+ 	// Fourth-order polynomial approximation to pow(). See the .cpp file for details.
+ 	vec3 b = PREFIX(c[0]) + (PREFIX(c[1]) + (PREFIX(c[2]) + (PREFIX(c[3]) + PREFIX(c[4]) * x.rgb) * x.rgb) * x.rgb) * x.rgb;
+-	vec3 c = PREFIX(clog)[0] + (PREFIX(clog)[1] + (PREFIX(clog)[2] + (PREFIX(clog)[3] + PREFIX(clog)[4] * x.rgb) * x.rgb) * x.rgb) * x.rgb;
+ 
+ 	vec3 f = vec3(greaterThan(x.rgb, vec3(PREFIX(beta))));
+-	vec3 g = vec3(greaterThan(x.rgb, vec3(PREFIX(lambda))));
+-	x = vec4(mix(mix(a, b, f), c, g), x.a);
++	x = vec4(mix(a, b, f), x.a);
++#endif
+ 
+ 	return x;
+ }
++
++#undef CURVE_HLG
+--- a/gamma_expansion_effect.h
++++ b/gamma_expansion_effect.h
+@@ -38,7 +38,7 @@
+ 
+ private:
+ 	GammaCurve source_curve;
+-	float uniform_linear_scale, uniform_c[5], uniform_clog[5], uniform_beta, uniform_lambda;
++	float uniform_linear_scale, uniform_c[5], uniform_beta;
+ };
+ 
+ }  // namespace movit

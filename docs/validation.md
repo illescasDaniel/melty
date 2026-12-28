@@ -273,9 +273,9 @@ is still to do.
 | | mean difference | largest |
 |---|---|---|
 | SDR, tables with 17, 33 and 65 points, and with a `DOMAIN` | 0.19 | 3 |
-| HLG, the same tables | 0.26 | 7 |
+| HLG, the same tables (0.26 and 7 before the HLG curve below) | 0.19 | 3 |
 | no table, SDR and HLG (movit's own rounding) | 0.04 | 4 |
-| clips that don't match the video: HLG in SDR, SDR in HLG, SD in HD | 0.98 | 7 |
+| clips that don't match the video: HLG in SDR, SDR in HLG, SD in HD | 0.30 | 2 |
 | black, and a strength of 0 | 0 | 0 |
 
 13 broken files (empty, cut off, a 1D table, a huge size, NaN, binary) each give an error in the log and leave the picture as it
@@ -283,7 +283,7 @@ is. A transparent layer with a table that changes nothing is identical to one wi
 
 | check | result |
 |---|---|
-| renders without a table (plain, fade, saturation; SDR and HLG) against v0.3.1 | decoded frames identical |
+| renders without a table (plain, fade, saturation; SDR, and HLG before the change below) against v0.3.1 | decoded frames identical |
 | `validate/sound-cuts.sh` | the same as v0.3.1 |
 | `validate/rbpitch.sh`: 1 to 16 channels at half and twice the speed | no crash; the pitch stays with up to 10 channels, and isn't corrected with more |
 | Meltor's tests with this prefix | pass |
@@ -294,13 +294,40 @@ are repeated. MLT doesn't take off the delay of Rubber Band. With the older engi
 but it is the better one and the one MLT means to use (fork commit 723c58f2). Shotcut projects play with the right pitch now, but not
 exactly in time. Meltor writes that sound with FFmpeg before the mix, so it isn't affected.
 
-### Found in MLT's movit module, not changed
+## HLG in linear light, and the colours of BT.2020 (2026-12-28, not released)
 
-Both are older than melty, and a fix would change how finished videos look, so they need a decision:
+`validate/hlg.py PREFIX` renders HLG projects and compares them with the formulas of BT.2100 and BT.2020. Largest difference, in
+steps of 10 bits (movit on Mesa's software renderer, ffv1):
 
-- **HLG is blended on the Rec.709 curve.** The HLG curve isn't applied inside the chain. Both directions
-  leave it out, so a clip alone is right, but fades, blends, blurs and scaling of an HLG video don't work in linear light.
-- **BT.2020 is read and written with the matrix of Rec.709**, because of a missing `break` in `movit.convert`. The two undo each other as well,
-  as long as nothing in between needs the real colours.
+| | v0.3.1 | now |
+|---|---|---|
+| a clip alone | 3 | 1 |
+| a clip over another one, half and 20 % transparent | 146, 228 | 1 |
+| half faded to black | 146 | 1 |
+| a clip over a plain colour or an SDR clip | 217 | 1 |
+| a clip with a processor filter (8-bit RGBA: rounded corners, crop) | 51 | 4 |
+| an SDR clip, an SDR image in an HLG video | 89, 29 | 1, 2 |
+| SDR video: a clip, an HLG clip | 1, 16 | 1, 2 |
 
-`movit.lut3d` corrects both for itself. If either is fixed, it has to change too; `validate/lut3d.py` shows it.
+SDR renders (plain, fade, saturation) are identical to v0.3.1. Five things were wrong, all older than melty:
+
+- movit's gamma effects registered the coefficients of the lower part of the HLG curve for the upper one too, and those were a fit of
+  Rec.709. The unused ones for the upper part are 240 steps off, so they could not just be registered. `patches/movit/0002` has the
+  exact formulas.
+- `movit.convert` read and wrote BT.2020 with the matrix of Rec.709 (a missing `break`).
+- `movit.convert` wrote the primaries of the lowest layer, not those of the video.
+- `movit.convert` took every RGB picture as Rec.709.
+- `avformat` said that a BT.2020 file decoded as RGB has the primaries of Rec.709.
+
+An SDR picture keeps its values in an HLG video, as before: its white is the peak of HLG. Converting it is up to the program that
+writes the project.
+
+**What Meltor has to change when it pins this**, measured with this prefix:
+
+- Transparent clips in HLG videos: Meltor writes them through the inverse of the wrong curve (`MOVIT_ALPHA` in `media.ts`). Greys
+  get better by themselves (18 to 4 steps), but the most saturated colours are up to 48 off. Without `MOVIT_ALPHA` and with
+  `-color_primaries bt2020` they are right (4). `RECIPE` has to go up.
+- `graphicsWhite()`: the gain for 75 % HLG is 0.265 now, not 0.587 (that gives 90 %).
+- Other gains, lift and saturation in HLG projects look different, because they work on real light now.
+
+The same is true for Shotcut projects: Shotcut itself still shows the old blends.
