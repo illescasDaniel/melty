@@ -347,3 +347,20 @@ Still wrong, and older: a file that is RGB itself (`gbrp`, QuickTime Animation, 
 - Other gains, lift and saturation in HLG projects look different, because they work on real light now.
 
 The same is true for Shotcut projects: Shotcut itself still shows the old blends.
+
+## Layers: strength, place and colours (2026-12-28, not released)
+
+`validate/layers.py PREFIX` renders plain colours and small clips with movit's filters and compares them with the formulas, in steps
+of 8 bits. It needs an X server (`xvfb-run -a` does), no graphics card. 28 of its 34 checks were wrong with the pinned MLT, all
+with bugs older than melty. Now none is more than 2 steps off, or 4 where clips have other matrices:
+
+- `movit.rect` ignored the opacity in the rectangle, took percentages as pixels, and showed the whole picture where the rectangle
+  had size 0, so a layer that grows from nothing began with a flash.
+- Clips of BT.601 and Rec. 709 after each other, with a filter on the track, all got the colours of the first one: movit's chain was
+  used again, because its fingerprint had only the size and the format of its input.
+- The colour of `movit.rounded_shadow` was read with the curve of SDR in HLG videos.
+- movit filters crashed without OpenGL, also with `real_time` above 1 or below -1, whose threads have none. Now they give an error, and
+  the picture stays as it was.
+
+Projects of Shotcut that have an opacity in `movit.rect` look different, because it does something now. 62 projects without these
+cases are bit-identical (Mesa's software renderer).
