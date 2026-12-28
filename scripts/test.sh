@@ -156,12 +156,12 @@ for s in rbpitch.sh sound-cuts.sh autoclose.sh; do
   ok "$s without arguments gives the usage" '[ $status != 0 ] && has usage: && ! has unbound'
 done
 if python3 -c 'import numpy' 2>/dev/null; then
-  for s in hlg.py layers.py lut3d.py; do
+  for s in hlg.py layers.py lut3d.py pictures.py sound-start.py; do
     run python3 "$ROOT/validate/$s"
     ok "$s without arguments gives the usage" '[ $status = 1 ] && has usage: && ! has Traceback'
   done
 else
-  echo "skip  no numpy: hlg.py, layers.py and lut3d.py"
+  echo "skip  no numpy: the validation scripts in Python"
 fi
 ff=$PREFIX/bin/ffmpeg fp=$PREFIX/bin/ffprobe
 [ -x "$ff" ] || { ff=$(command -v ffmpeg) fp=$(command -v ffprobe); }
