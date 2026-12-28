@@ -43,7 +43,7 @@ every component.
   X11/xcb/xkbcommon client libraries and a running X server (XWayland is fine); for `drawtext`, the fonts and
   `/etc/fonts`.
 - Built for pymlt-gpu's renders: only the MLT modules they use (core, avformat, movit, qt6, rnnoise, xml, normalize,
-  xine, rubberband), no GUI, no x264/x265/aom.
+  xine), and rubberband for Shotcut projects with clips at another speed; no GUI, no x264/x265/aom.
 
 ## Build it
 
@@ -62,8 +62,8 @@ component with `scripts/pins.sh set <name> <tag|branch|commit>`. `./build.sh --n
 A 4K60 HLG edit (11 min) rendered by pymlt-gpu with melty against the Shotcut AppImage: on a 100 s window all 6000
 frames and the audio are bit-identical (same `--jobs`); the full render passes every check of
 [docs/proposal.md](docs/proposal.md) §5 against the AppImage's export, at the same speed (+1.2 %). Method and numbers:
-[docs/validation.md](docs/validation.md); the scripts are in [`validate/`](validate/) (they need that project, so
-they are not a portable test suite), except `validate/hdr10.sh <prefix>`, which only needs the GPU.
+[docs/validation.md](docs/validation.md); the scripts are in [`validate/`](validate/) (most need that
+project or the GPU). `lut3d.py`, `rbpitch.sh` and `sound-cuts.sh` work anywhere with a prefix, `hdr10.sh` with an NVIDIA card.
 
 ## Docs
 
