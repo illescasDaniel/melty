@@ -90,13 +90,15 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
 
 ## Patches of MLT
 
-Changes of MLT normally go to the fork. `patches/mlt/0001-movit-lut3d.patch` is a patch here because it was written without
-access to the fork; it applies to the pinned commit and can become a commit there (then delete the patch and move the pin).
+Changes of MLT normally go to the fork. The two in `patches/mlt` are patches here because they were written without access
+to the fork; they apply to the pinned commit and can become commits there (then delete the patches and move the pin).
 
-It adds **`movit.lut3d`**: a `.cube` 3D table (`resource`) on the graphics card, tetrahedral like FFmpeg's `lut3d`, with
+`0002-rbpitch-rubberband-4` lets `rbpitch` use the finer engine of Rubber Band 4; MLT's check of the version missed it.
+
+`0001-movit-lut3d` adds **`movit.lut3d`**: a `.cube` 3D table (`resource`) on the graphics card, tetrahedral like FFmpeg's `lut3d`, with
 `strength` from 0 to 1 that can have keyframes. It works on the values as they are in the file (R'G'B', Rec.709 or HLG), as
-`avfilter.lut3d` does, so the same table gives the same picture. It takes `TITLE`, `LUT_3D_SIZE` 2 to 129, `DOMAIN_MIN`,
-`DOMAIN_MAX` and comments; with any other file it logs an error and leaves the picture as it is. Transparency stays.
+`avfilter.lut3d` does, so the same table gives the same picture. It takes `LUT_3D_SIZE` 2 to 129, `DOMAIN_MIN`,
+`DOMAIN_MAX` and Resolve's `LUT_3D_INPUT_RANGE`, and skips other words, comments and a byte order mark. With a broken file it logs an error and leaves the picture as it is. Transparency stays.
 
 ## Relocation
 

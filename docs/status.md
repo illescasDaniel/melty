@@ -56,7 +56,7 @@ What comes next: the list at the top of [ideas.md](ideas.md).
 
 ## Next
 
-- **Not released (2026-12-28)**: `movit.lut3d`, `.cube` tables on the GPU (`patches/mlt/0001`), and MLT's rubberband module with Rubber
+- **Not released (2026-12-28)**: `movit.lut3d`, `.cube` tables on the GPU (`patches/mlt`), and MLT's rubberband module with Rubber
   Band 4.0.0, so that `rbpitch` in Shotcut projects works. Built and checked in a container without an NVIDIA card (end of
   `docs/validation.md`). To do: a render on a real card, then a release, then Meltor's pin. Decide: the two movit findings there
   (HLG blended on the Rec.709 curve, the matrix of BT.2020).

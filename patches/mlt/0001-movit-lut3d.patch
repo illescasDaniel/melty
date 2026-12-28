@@ -53,7 +53,7 @@ runs on the processor: every frame would leave the graphics card and come back. 
                            "filter_movit_mirror.yml");
 --- a/src/modules/movit/filter_movit_lut3d.cpp
 +++ b/src/modules/movit/filter_movit_lut3d.cpp
-@@ -0,0 +1,393 @@
+@@ -0,0 +1,428 @@
 +/*
 + * filter_movit_lut3d.cpp -- apply a 3D colour table (.cube) on the GPU
 + * Copyright (C) 2026 Daniel Illescas Romero
@@ -123,6 +123,8 @@ runs on the processor: every frame would leave the graphics card and come back. 
 +            why = "line " + std::to_string(number) + " is too long";
 +            return nullptr;
 +        }
++        if (number == 1 && line.compare(0, 3, "\xEF\xBB\xBF") == 0)
++            line.erase(0, 3); // some editors save it like that
 +        std::istringstream words(line);
 +        words.imbue(std::locale::classic());
 +        std::string key;
@@ -138,10 +140,22 @@ runs on the processor: every frame would leave the graphics card and come back. 
 +            lut->data.reserve(wanted);
 +            continue;
 +        }
-+        if (!domain && std::isalpha((unsigned char) key[0])) {
-+            why = "line " + std::to_string(number) + ": " + key.substr(0, 40) + " is not supported";
++        if (key == "LUT_3D_INPUT_RANGE") { // DaVinci Resolve's word for the domain
++            float low, high;
++            if (!(words >> low >> high) || !std::isfinite(low) || !std::isfinite(high)) {
++                why = "line " + std::to_string(number) + ": expected two numbers";
++                return nullptr;
++            }
++            std::fill_n(lut->domain_min, 3, low);
++            std::fill_n(lut->domain_max, 3, high);
++            continue;
++        }
++        if (key.compare(0, 7, "LUT_1D_") == 0) {
++            why = "line " + std::to_string(number) + ": only 3D tables are supported, and this has " + key.substr(0, 40);
 +            return nullptr;
 +        }
++        if (!domain && std::isalpha((unsigned char) key[0]))
++            continue; // a word of some program; a colour that isn't a number is missed at the end
 +        if (!domain) {
 +            words.clear();
 +            words.seekg(0);
@@ -192,14 +206,16 @@ runs on the processor: every frame would leave the graphics card and come back. 
 +// - HLG: movit's gamma effects have the HLG curve, but they register uniform_c for its upper half (clog) too. So all of it is
 +//   the polynomial of the lower half, which is a fit of Rec. 709. Going in and out undo each other, so that only shows where
 +//   something works in between, like here. The same polynomials are used here, or black would not stay black.
-+// - BT.2020: movit.convert reads and writes Y'CbCr with the matrix of Rec. 709. That cancels out for everything that only
-+//   passes through, but the R'G'B' in between is not the one other programs see, and the table expects that one.
++//   At 0 and below, movit's effects give 0, and so do these.
++// - Y'CbCr: movit.convert reads and writes BT.2020 with the matrix of Rec. 709. That cancels out for everything that only
++//   passes through, but the R'G'B' in between is not the one other programs see, and the table expects that one. The
++//   primaries that it writes are those of the frame, also when the video has others.
 +//
 +// Should either be corrected in movit or movit.convert, it has to change here too: validate/lut3d.py in melty shows it.
 +class Lut3dEffect : public Effect
 +{
 +public:
-+    Lut3dEffect(std::shared_ptr<Lut> lut, bool wide, bool hlg)
++    Lut3dEffect(std::shared_ptr<Lut> lut, Colorspace primaries, const Eigen::Matrix3d &to_signal, bool hlg)
 +        : m_lut(lut)
 +        , m_hlg(hlg)
 +    {
@@ -212,12 +228,11 @@ runs on the processor: every frame would leave the graphics card and come back. 
 +        register_uniform_mat3("from_primaries", &m_from_primaries);
 +        register_uniform_mat3("to_signal", &m_to_signal);
 +        register_uniform_mat3("from_signal", &m_from_signal);
-+        m_to_primaries = m_to_signal = Eigen::Matrix3d::Identity();
-+        if (wide) {
-+            m_to_primaries = ColorspaceConversionEffect::get_xyz_matrix(COLORSPACE_REC_2020).inverse()
++        m_to_signal = to_signal;
++        m_to_primaries = Eigen::Matrix3d::Identity();
++        if (primaries != COLORSPACE_sRGB)
++            m_to_primaries = ColorspaceConversionEffect::get_xyz_matrix(primaries).inverse()
 +                             * ColorspaceConversionEffect::get_xyz_matrix(COLORSPACE_sRGB);
-+            m_to_signal = to_ycbcr(0.2627, 0.0593).inverse() * to_ycbcr(0.2126, 0.0722);
-+        }
 +        m_from_primaries = m_to_primaries.inverse();
 +        m_from_signal = m_to_signal.inverse();
 +        for (int i = 0; i < 3; ++i) {
@@ -244,11 +259,13 @@ runs on the processor: every frame would leave the graphics card and come back. 
 +        shader += m_hlg ? R"(
 +vec3 PREFIX(encode)(vec3 x) {
 +	vec3 s = sqrt(clamp(x, 0.0, 1.0));
-+	return -0.08541688528 + (1.292793370 + (-0.4070417645 + (0.2923891828 - 0.09273699351 * s) * s) * s) * s;
++	s = -0.08541688528 + (1.292793370 + (-0.4070417645 + (0.2923891828 - 0.09273699351 * s) * s) * s) * s;
++	return mix(vec3(0.0), s, vec3(greaterThan(x, vec3(0.0))));
 +}
 +
 +vec3 PREFIX(decode)(vec3 x) {
-+	return 0.005137028744 + (0.09802596889 + (0.7255768864 + (0.2135067966 - 0.04225094667 * x) * x) * x) * x;
++	vec3 l = 0.005137028744 + (0.09802596889 + (0.7255768864 + (0.2135067966 - 0.04225094667 * x) * x) * x) * x;
++	return mix(vec3(0.0), l, vec3(greaterThan(x, vec3(0.0))));
 +}
 +)"
 +                        : R"(
@@ -284,7 +301,7 @@ runs on the processor: every frame would leave the graphics card and come back. 
 +
 +vec4 FUNCNAME(vec2 tc) {
 +	vec4 pixel = INPUT(tc);
-+	if (pixel.a <= 0.0) return pixel;
++	if (pixel.a <= 0.0 || PREFIX(amount) <= 0.0) return pixel;
 +	vec3 signal = PREFIX(to_signal) * PREFIX(encode)(PREFIX(to_primaries) * (pixel.rgb / pixel.a));
 +	signal = mix(signal, PREFIX(lookup)(signal), PREFIX(amount));
 +	return vec4(PREFIX(from_primaries) * PREFIX(decode)(PREFIX(from_signal) * signal) * pixel.a, pixel.a);
@@ -392,21 +409,39 @@ runs on the processor: every frame would leave the graphics card and come back. 
 +                              "_movit.parms.float.strength",
 +                              mlt_properties_anim_get_double(properties, "strength", position, length));
 +
-+    // The signal is the one of the video that is made: what movit.convert writes.
++    // The signal is the one of the video that is made: what movit.convert writes for this frame (see there), read with
++    // the matrix of the video.
++    mlt_properties frame_properties = MLT_FRAME_PROPERTIES(frame);
 +    mlt_profile profile = mlt_service_profile(MLT_FILTER_SERVICE(filter));
-+    const bool wide = profile && profile->colorspace == mlt_colorspace_bt2020_ncl;
-+    const bool hlg = mlt_image_color_trc_id(
-+                         mlt_properties_get(MLT_FRAME_PROPERTIES(frame), "consumer.color_trc"))
++    const int video = profile ? profile->colorspace : mlt_colorspace_bt709;
++    const bool hlg = mlt_image_color_trc_id(mlt_properties_get(frame_properties, "consumer.color_trc"))
 +                     == mlt_color_trc_arib_std_b67;
-+    // Another table is another chain.
-+    const std::string fingerprint = path + (wide ? "|2020" : "|709") + (hlg ? "|hlg" : "");
++    Colorspace primaries = COLORSPACE_REC_709;
++    switch (mlt_image_color_pri_id(mlt_properties_get(frame_properties, "color_primaries"))) {
++    case mlt_color_pri_bt470bg:
++        primaries = COLORSPACE_REC_601_625;
++        break;
++    case mlt_color_pri_smpte170m:
++        primaries = COLORSPACE_REC_601_525;
++        break;
++    case mlt_color_pri_bt2020:
++        primaries = COLORSPACE_REC_2020;
++        break;
++    default:
++        break;
++    }
++    Eigen::Matrix3d to_signal = Eigen::Matrix3d::Identity();
++    if (video == mlt_colorspace_bt2020_ncl)
++        to_signal = to_ycbcr(0.2627, 0.0593).inverse() * to_ycbcr(0.2126, 0.0722);
++    // Another table is another chain, and so are other colours.
++    const std::string fingerprint = path + "|" + std::to_string(primaries) + "|" + std::to_string(video) + (hlg ? "|hlg" : "");
 +    mlt_properties_set_string(properties, "_movit fingerprint", fingerprint.c_str());
 +    GlslManager::get_instance()->unlock_service(frame);
 +    if (!lut)
-+        return 1;
++        return 0; // the picture as it was: an error here would give a white one
 +
 +    GlslManager::set_effect_input(MLT_FILTER_SERVICE(filter), frame, (mlt_service) *image);
-+    GlslManager::set_effect(MLT_FILTER_SERVICE(filter), frame, new Lut3dEffect(lut, wide, hlg));
++    GlslManager::set_effect(MLT_FILTER_SERVICE(filter), frame, new Lut3dEffect(lut, primaries, to_signal, hlg));
 +    *image = (uint8_t *) MLT_FILTER_SERVICE(filter);
 +    return error;
 +}
@@ -463,7 +498,7 @@ runs on the processor: every frame would leave the graphics card and come back. 
 +description: Apply a 3D colour table from a .cube file, on the GPU.
 +notes: >
 +  The table gets the video signal of the video that is made: R'G'B' with the curve and the primaries of the profile, such
-+  as Rec. 709, or BT.2020 with HLG. It is read with tetrahedral interpolation, as the lut3d filter of FFmpeg does. Tables
++  as Rec. 709, or BT.2020 with HLG. If the file can't be read, the picture stays as it is. It is read with tetrahedral interpolation, as the lut3d filter of FFmpeg does. Tables
 +  with one dimension (LUT_1D_SIZE) are not supported.
 +image_formats:
 +  - glsl
