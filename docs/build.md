@@ -88,15 +88,14 @@ on, so a bump rebuilds that component and everything above it (an FFmpeg bump re
   1.6.1 that encoded v2's Opus has them compiled in; FFmpeg's encoder doesn't request DRED, so this should not change
   the packets, but it is a difference to remember if they differ.
 
-## Patches of MLT
+## Changes of MLT
 
-Changes of MLT normally go to the fork. The two in `patches/mlt` are patches here because they were written without access
-to the fork; they apply to the pinned commit and can become commits there (then delete the patches and move the pin).
+They are commits on the fork, not patches here.
 
-`0002-rbpitch` lets `rbpitch` use the finer engine of Rubber Band 4, which MLT's check of the version missed. It also fixes a
+`rbpitch` (723c58f2) uses the finer engine of Rubber Band 4, which MLT's check of the version missed. It also fixes a
 crash: sound with more than 10 channels was written past the end of an array on the stack. Worth sending upstream.
 
-`0001-movit-lut3d` adds **`movit.lut3d`**: a `.cube` 3D table (`resource`) on the graphics card, tetrahedral like FFmpeg's `lut3d`, with
+**`movit.lut3d`** (864dbedd): a `.cube` 3D table (`resource`) on the graphics card, tetrahedral like FFmpeg's `lut3d`, with
 `strength` from 0 to 1 that can have keyframes. It works on the values as they are in the file (R'G'B', Rec.709 or HLG), as
 `avfilter.lut3d` does, so the same table gives the same picture. It takes `LUT_3D_SIZE` 2 to 129, `DOMAIN_MIN`,
 `DOMAIN_MAX` and Resolve's `LUT_3D_INPUT_RANGE`, and skips other words, comments and a byte order mark. With a broken file it logs an error and leaves the picture as it is. Transparency stays.

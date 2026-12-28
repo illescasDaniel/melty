@@ -291,7 +291,7 @@ is. A transparent layer with a table that changes nothing is identical to one wi
 
 **`rbpitch` isn't in time**: in a clip at half, 1.5 or 2 times the speed, the sound comes 126 to 143 ms late, and the first samples
 are repeated. MLT doesn't take off the delay of Rubber Band. With the older engine it was 30 to 83 ms; the finer one is slower to start,
-but it is the better one and the one MLT means to use (`patches/mlt/0002`). Shotcut projects play with the right pitch now, but not
+but it is the better one and the one MLT means to use (fork commit 723c58f2). Shotcut projects play with the right pitch now, but not
 exactly in time. Meltor writes that sound with FFmpeg before the mix, so it isn't affected.
 
 ### Found in MLT's movit module, not changed

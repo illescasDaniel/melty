@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-"""Does movit.lut3d (patches/mlt/0001) give the colours that FFmpeg's lut3d gives?
+"""Does movit.lut3d (in our MLT fork) give the colours that FFmpeg's lut3d gives?
 
   validate/lut3d.py PREFIX [WORKDIR]
 

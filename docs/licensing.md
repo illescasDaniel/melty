@@ -26,7 +26,7 @@ There are two separate questions:
 | libopus | BSD-3-Clause | | |
 | dav1d | BSD-2-Clause | | optional |
 | SVT-AV1 | BSD-3-Clause-Clear + Alliance for Open Media Patent License 1.0 | | FFmpeg `libsvtav1` (added 2026-12-22 for HDR10 output). GPL-compatible, and FFmpeg needs no `--enable-gpl`/`version3` for it. The patent licence must travel with the binaries: `PATENTS.md` goes in `share/licenses/svt-av1/`, with the licences of the third-party code compiled in (libaom, fastfeat, safestringlib) |
-| `patches/mlt/0001` (`movit.lut3d`) | GPL-2.0-or-later | GPL-2+ | the licence of the movit module it is in |
+| `movit.lut3d` (our MLT fork) | GPL-2.0-or-later | GPL-2+ | the licence of the movit module it is in |
 | Rubber Band | GPL-2.0-or-later (or commercial) | GPL-2+ | added 2026-12-28 for `rbpitch`; its built-in KISS FFT and Speex resampler are BSD |
 | libepoxy | MIT | | |
 | FFTW 3 | GPL-2.0-or-later | GPL-2+ | movit links it |

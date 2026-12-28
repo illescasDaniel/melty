@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Sound at another speed with its pitch kept (MLT's rbpitch): validate/rbpitch.sh PREFIX [WORKDIR]
-# Renders sources with 1 to 16 channels. None may crash melt; more than 10 did (patches/mlt/0002). A tone of 440 Hz has to stay
+# Renders sources with 1 to 16 channels. None may crash melt; more than 10 did (fixed in the fork, 723c58f2). A tone of 440 Hz has to stay
 # one with up to 10 channels. Takes a few seconds and needs no graphics card.
 set -uo pipefail
 P=$(realpath "$1"); W=${2:-$(dirname "$(realpath "$0")")/../build/rbpitch}
