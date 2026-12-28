@@ -75,3 +75,7 @@
 	path = sources/svt-av1
 	url = https://gitlab.com/AOMediaCodec/SVT-AV1.git
 	shallow = true
+[submodule "sources/rubberband"]
+	path = sources/rubberband
+	url = https://github.com/breakfastquay/rubberband.git
+	shallow = true

@@ -8,7 +8,7 @@ is in `versions.lock` and the prefix's `VERSION`.
 | Component | Licence | Source | In the prefix |
 |---|---|---|---|
 | MLT (framework, melt, modules core avformat xml rnnoise) | LGPL-2.1-or-later | github.com/illescasDaniel/mlt (fork of github.com/mltframework/mlt), branch `melty` | `bin/melt`, `lib/libmlt*`, `lib/mlt-7/` |
-| MLT modules movit, normalize, xine, qt6; melt | GPL-2.0-or-later | same | `lib/mlt-7/` |
+| MLT modules movit, normalize, xine, qt6, rubberband; melt | GPL-2.0-or-later | same | `lib/mlt-7/` |
 | movit (Shotcut's fork) | GPL-2.0-or-later | github.com/ddennedy/movit, branch `shotcut-opengl3` | `lib/libmovit*`, `share/movit/` |
 | FFmpeg (configured LGPL: no `--enable-gpl/version3/nonfree`) | LGPL-2.1-or-later | github.com/FFmpeg/FFmpeg | `bin/ffmpeg`, `bin/ffprobe`, `lib/libav*`, `lib/libsw*` |
 | nv-codec-headers | MIT | github.com/FFmpeg/nv-codec-headers | build only (headers) |
@@ -20,6 +20,7 @@ is in `versions.lock` and the prefix's `VERSION`.
 | SVT-AV1 | BSD-3-Clause-Clear + Alliance for Open Media Patent License 1.0; includes code from libaom (BSD-2-Clause), fastfeat (BSD-3-Clause) and safestringlib (MIT) | gitlab.com/AOMediaCodec/SVT-AV1 | `lib/libSvtAv1Enc*` (FFmpeg `libsvtav1`) |
 | libepoxy | MIT | github.com/anholt/libepoxy | `lib/libepoxy*` |
 | FFTW 3 | GPL-2.0-or-later | fftw.org release tarball (sha256-pinned) | `lib/libfftw3*` |
+| Rubber Band 4 (with its built-in FFT and resampler) | GPL-2.0-or-later; the built-in KISS FFT is BSD-3-Clause and the Speex resampler BSD-style | github.com/breakfastquay/rubberband | `lib/librubberband*` (MLT `rbpitch`) |
 | Eigen 3 | MPL-2.0 | gitlab.com/libeigen/eigen | build only (headers) |
 | zimg | WTFPL | github.com/sekrit-twc/zimg | `lib/libzimg*` (FFmpeg `zscale`) |
 | FreeType 2 | FTL (BSD-style, chosen over GPL-2) | gitlab.freedesktop.org/freetype/freetype | `lib/libfreetype*` (FFmpeg `drawtext`, Qt) |

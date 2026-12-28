@@ -43,7 +43,7 @@ every component.
   X11/xcb/xkbcommon client libraries and a running X server (XWayland is fine); for `drawtext`, the fonts and
   `/etc/fonts`.
 - Built for pymlt-gpu's renders: only the MLT modules they use (core, avformat, movit, qt6, rnnoise, xml, normalize,
-  xine), no GUI, no x264/x265/aom.
+  xine, rubberband), no GUI, no x264/x265/aom.
 
 ## Build it
 

@@ -27,6 +27,9 @@ For melty and [Meltor](https://github.com/illescasDaniel/meltor), which runs it.
    - rounded corners and shadows on the CPU (`qtcrop`, `dropshadow`): `movit.rounded_shadow` already does most of them; the
      cases that fall back to the CPU remain. Projects must still open in Shotcut.
 
+6. **HLG in linear light**: movit blends HLG on the Rec.709 curve (end of `validation.md`). A fix changes how fades and blends
+   of HLG videos look; compare on a real video first.
+
 Not worth it for speed: forks of FFmpeg, Qt, rnnoise or the other libraries. Faster CPU code gains little now, and lighter
 NVENC presets gained 2-4 %.
 
