@@ -4,7 +4,8 @@ Follow-up to `profile.md`. Each idea was written as an opt-in patch (environment
 branch of the MLT fork (`exp/p1-…` to `exp/p9-…`), written by subagents in worktrees (`~/Projects/Code/C++/mlt-wt/`),
 reviewed, and merged into the fork's `develop` so one build runs every variant. Ideas came from this session and two
 reviews by Fable 5.2 (before and after the first round; p8, p9 and the P-core run came from the second). With every
-variable unset the build renders the same frames at the same speed as v0.1.2 (run `off`).
+variable unset the build renders the same frames at the same speed as v0.1.2 (run `off`). Some of these variables are
+not in the fork's `melty` branch that `versions.lock` pins.
 
 ## Result
 

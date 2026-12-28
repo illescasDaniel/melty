@@ -2,7 +2,7 @@
 
 Against `docs/proposal.md` §5. Scripts: `validate/render.sh` (pymlt-gpu render under the GPU lock, refuses while
 waymux records), `validate/compare.sh` (metadata, framemd5, per-frame PSNR, audio md5, loudness), `validate/reds.sh`
-(10-bit mean Cb/Cr). Renders in `$WORK/melty-val/<name>/`.
+(10-bit mean Cb/Cr). `compare.sh` exits 1 on any difference, `reds.sh` on FAIL. Renders in `$WORK/melty-val/<name>/`.
 
 pymlt-gpu: branch `perf/parallel-gpu` with the prefix option (`4d1b474`), venv `gpu-perf/venv` (editable install of
 the clone). Reference runtime: the Shotcut 26.11.15 AppImage + the patched Qt overlay (`gpu-perf/overlay610`), as in

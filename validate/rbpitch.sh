@@ -5,6 +5,7 @@
 # end of an array (fixed in the fork, 723c58f2). Up to 10 channels keep their tones; more play without the correction, so their
 # tones change with the speed. Takes up to a minute and needs no graphics card.
 set -uo pipefail
+: "${1:?usage: rbpitch.sh PREFIX [WORKDIR]}"
 P=$(realpath "$1"); W=${2:-$(dirname "$(realpath "$0")")/../build/rbpitch}
 mkdir -p "$W" && cd "$W" || exit 1
 export QT_QPA_PLATFORM=offscreen MLT_DATA=$P/share/mlt-7 MLT_PROFILES_PATH=$P/share/mlt-7/profiles

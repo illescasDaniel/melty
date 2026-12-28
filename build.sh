@@ -19,7 +19,11 @@ set -euo pipefail
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 cd "$ROOT"
 native=0 sanitize="" target="" clean=0 rebuild_image=0 dist=1 jobs=""
+die() { echo "build.sh: $*" >&2; exit 1; }
 while [ $# -gt 0 ]; do
+  case $1 in
+    --target|--jobs) [ -n "${2:-}" ] && [[ $2 != --* ]] || die "$1 needs a value" ;;
+  esac
   case $1 in
     --native) native=1; dist=0 ;;
     --sanitize) sanitize=address,undefined; dist=0 ;;
@@ -34,7 +38,13 @@ while [ $# -gt 0 ]; do
   esac
   shift
 done
-if [ -n "$sanitize" ] && [ $native = 1 ]; then echo "build.sh: --sanitize is a container build" >&2; exit 1; fi
+if [ -n "$sanitize" ] && [ $native = 1 ]; then die "--sanitize is a container build"; fi
+[ -z "$jobs" ] || [[ $jobs =~ ^[1-9][0-9]*$ ]] || die "--jobs needs a positive whole number, not '$jobs'"
+if [ -n "$target" ]; then
+  targets=$(sed -n 's/^melty_component(\([a-z0-9-]*\).*/\1/p' CMakeLists.txt; printf 'fixup\ncheck\n')
+  grep -qxF -- "$target" <<<"$targets" || die "unknown --target '$target'; use one of: ${targets//$'\n'/ }"
+  [ $clean = 0 ] || die "--clean wipes the whole prefix, so don't use it with --target"
+fi
 
 log() { printf '\n\033[1m== %s\033[0m\n' "$*"; }
 
@@ -64,9 +74,9 @@ else
   WORK=$ROOT/build/container PREFIX=$ROOT/out/prefix
   base_work=$WORK base_prefix=$PREFIX
   if [ -n "$sanitize" ]; then
-    s=sanitize; [ "$sanitize" != thread ] || s=sanitize-thread
+    s="sanitize"; [ "$sanitize" != thread ] || s="sanitize-thread"
     WORK=$ROOT/build/$s PREFIX=$ROOT/out/prefix-$s
-    cmake_args+=(-DMELTY_SANITIZE=$sanitize)
+    cmake_args+=("-DMELTY_SANITIZE=$sanitize")
   fi
   IMAGE=melty-build:$(sha256sum container/Containerfile | cut -c1-12)
   if [ $rebuild_image = 1 ] || ! podman image exists "$IMAGE"; then
@@ -111,10 +121,15 @@ if [ $dist = 1 ]; then
     -cf - "$(basename "$PREFIX")" | zstd -T0 -19 -q -o "dist/$name.tar.zst" -f
   # Corresponding source (GPL-3 §6): this repo at this commit, every pinned source and tarball, the patches.
   src=melty-$MELTY_VERSION-source
-  { git ls-files --recurse-submodules; (cd sources/_tarballs && ls | sed 's|^|sources/_tarballs/|'); } \
-    | grep -v '^$' | sort -u \
+  # A submodule that is not checked out is listed as a folder, without its files.
+  while IFS= read -r -d '' f; do
+    [ ! -d "$f" ] || [ -L "$f" ] || die "$f is not checked out: run scripts/pins.sh sync"
+  done < <(git ls-files -z --recurse-submodules)
+  { git ls-files -z --recurse-submodules
+    (cd sources/_tarballs && find . -mindepth 1 -maxdepth 1 ! -name '.*' -printf 'sources/_tarballs/%P\0'); } \
+    | sort -zu \
     | tar --sort=name --owner=0 --group=0 --numeric-owner --mtime="@$SOURCE_DATE_EPOCH" \
-        --transform "s|^|$src/|" -T - -cf - | zstd -T0 -10 -q -o "dist/$src.tar.zst" -f
+        --transform "s|^|$src/|" --null -T - -cf - | zstd -T0 -10 -q -o "dist/$src.tar.zst" -f
   ls -la dist/
 fi
 log "done: $PREFIX ($(cat "$PREFIX/VERSION" | head -1))"

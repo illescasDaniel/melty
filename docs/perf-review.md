@@ -1,7 +1,7 @@
 # Speed review (2026-12-23)
 
-Results at the end. Review by Fable 5.2 on a chosen file list, main code claims then
-checked by Opus 5.6. Reference: 54 s window, `--jobs 3`, `movit.rounded_shadow`: 80 s. Earlier work:
+Results at the end. Some `MLT_*` variables named here were experiments and are not in the fork's `melty` branch that
+`versions.lock` pins. Review by Fable 5.2 on a chosen file list, main code claims then checked by Opus 5.6. Reference: 54 s window, `--jobs 3`, `movit.rounded_shadow`: 80 s. Earlier work:
 `perf-experiments.md`.
 
 ## Where the time goes

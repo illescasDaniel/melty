@@ -8,6 +8,7 @@
 # Prints samples at 48 kHz: 0 is exact, more is early, less is late. Files whose times are in whole milliseconds (.mkv) can be
 # off by one or two of them. Fails above 96.
 set -euo pipefail
+: "${1:?usage: sound-cuts.sh PREFIX [WORKDIR]}"
 prefix=$(realpath "$1"); work=${2:-$(dirname "$0")/../build/sound-cuts}; mkdir -p "$work/out"; cd "$work"
 ln -sfn "$prefix" prefix
 ff() { ffmpeg -v error -y "$@"; }

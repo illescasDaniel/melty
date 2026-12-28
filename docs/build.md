@@ -10,12 +10,16 @@ Status: phase 2, 2026-12-20.
 ./build.sh --target mlt     # one component and what it needs (the prefix is not relocated yet: run
                             # ./build.sh --no-dist before using it, or melt loads /usr/lib/libmlt-7)
 ./build.sh --no-dist        # everything up to date, relocated and checked, no tarballs (quick after a pin change)
-./build.sh --clean          # trash build/container and out/prefix first (do this for a release)
+./build.sh --clean          # trash build/container and out/prefix first (do this for a release; not with --target)
+./build.sh --rebuild-image  # build the container image again even if it exists
 ```
 
 Steps: `scripts/pins.sh sync` (shallow submodules at their pins, sha256-checked tarballs), the container image
 (`container/Containerfile`, tagged by the Containerfile's hash), the CMake superbuild (`CMakeLists.txt`) inside it,
 then on the host `scripts/check-prefix.sh` (libraries of every ELF) and the two tarballs in `dist/`.
+
+`scripts/test.sh` tests the argument handling and checks of `pins.sh`, `check-prefix.sh`, `build.sh` and the validation
+scripts, offline, in temporary clones (with a built `out/prefix`, or `MELTY_TEST_PREFIX`, also on a copy of it).
 
 ## Pins: one place
 
@@ -26,6 +30,9 @@ with it; `scripts/pins.sh check` (run by `build.sh`) fails otherwise. To move a 
 scripts/pins.sh set ffmpeg <tag|branch|commit> [version-label] [--url URL] [--branch BRANCH]
 git commit versions.lock .gitmodules sources/ffmpeg
 ```
+
+`set` needs the submodule checked out (`scripts/pins.sh sync`). If it fails, the lock and the submodule's origin stay
+as they were.
 
 The superbuild keys each component's work tree on its pin, its patches, its recipe and the keys of what it depends
 on, so a bump rebuilds that component and everything above it (an FFmpeg bump rebuilds FFmpeg and MLT, not Qt).
@@ -108,7 +115,8 @@ crash: sound with more than 10 channels was written past the end of an array on 
 `scripts/fixup-prefix.sh` sets every ELF's RUNPATH to `$ORIGIN/<relative path to lib>` with patchelf, writes
 `bin/qt.conf`, `share/licenses/` and `VERSION`. `scripts/check-prefix.sh` then requires every `NEEDED` library to be in
 the prefix or on the host list (glibc, libstdc++/libgcc_s, glvnd, X11/xcb/xkbcommon), every dependency to resolve
-with `ldd`, and no absolute RUNPATH.
+with `ldd`, and no absolute RUNPATH. It also requires `melt`, `ffmpeg`, `ffprobe`, libmovit, the MLT modules with their
+data and movit's shaders, and that the prefix's `melt` loads every module.
 
 ## Gotchas
 
@@ -124,7 +132,7 @@ with `ldd`, and no absolute RUNPATH.
   --localstatedir=/var`, so it reads the host's `/etc/fonts/fonts.conf`, fonts and caches like any program there;
   installed via a DESTDIR stage (only the prefix part is copied). Its XML parser is our libxml2. The container gets
   gperf, gettext and autopoint for it. harfbuzz is built without its subset/raster/vector/gpu libraries, png and zlib.
-- A module of MLT with a missing symbol builds and passes `check-prefix.sh`; it shows only as "failed to load" when melt starts.
+- A module of MLT with a missing symbol builds; `check-prefix.sh` catches it, as melt says "failed to dlopen" at its start.
   `movit.lut3d` needed `#include <Eigen/LU>` for that reason. `ldd -r lib/mlt-7/*.so` finds it.
 - `qglsl` renders of fewer than about 25 frames can give an empty file, and `melt file.mkv` without a project isn't
   repeatable in its colours. Tests use a `.mlt` with 40 frames or more.

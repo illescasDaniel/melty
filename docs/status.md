@@ -65,6 +65,10 @@ What comes next: the list at the top of [ideas.md](ideas.md).
   To do: `validate/hlg.py` on the RTX 4070 (look at the dark clip and the greys), compare a real HLG video, then the changes in
   Meltor that are listed there, together with its pin. For Daniel to decide: §5 of the proposal compares with an export that
   has the old blends, so for HLG it needs a new one to compare with.
+- **Scripts, after a test campaign (2026-12-28, not released)**: `pins.sh set` in a clone without its submodules changed
+  melty's own repository; `check-prefix.sh` passed an empty prefix, and one with a module that melt can't load; a
+  difference or FAIL in `compare.sh` and `reds.sh` was exit code 0. `scripts/test.sh` tests all that. To do: a real
+  build, because `check-prefix.sh` now also starts the prefix's melt, in the container too.
 
 - **Speed review (2026-12-23, `docs/perf-review.md`, results at its end)**: every patch built and timed on v0.2.2. Kept, on by
   default and released in v0.3.0: frames go from the GPU straight to NVENC, held clips and stills are uploaded once, and ProRes
