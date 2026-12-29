@@ -69,7 +69,7 @@ What comes next: the list at the top of [ideas.md](ideas.md).
   `movit.rect` and of frames, fades on the lowest track, clips of BT.601 and Rec. 709 after each other, sound that starts late,
   mono from stereo, pictures one frame early, names with `%`, and errors with exit code 1 where `melt` crashed, hung or wrote
   something wrong (end of `docs/validation.md`; `validate/layers.py`, `sound-start.py` and `pictures.py` show them). Checked with
-  Mesa's software renderer only: full container build `v0.3.1-12-g8cd5fbf`, all scripts in `validate/` that need no
+  Mesa's software renderer only: full container build `v0.3.1-16-g3940dea`, all scripts in `validate/` that need no
   NVIDIA card pass. To do on the RTX 4070: these scripts, a render over CUDA and NVENC, hardware decoding (the loop
   that finds a picture in a file is largely new), and a real Shotcut project next to its last render.
 - **Scripts, after a test campaign (2026-12-28, not released)**: `pins.sh set` in a clone without its submodules changed
