@@ -9,7 +9,7 @@ movit.rounded_shadow, clips of BT.601 and Rec. 709 after each other with one fil
 is no OpenGL, which must not crash. Needs python3 with numpy and an X server (xvfb-run -a works; no graphics card needed).
 Prints R'G'B' from 0 to 255: what comes out, what is right, and the largest difference.
 """
-import fcntl, os, subprocess, sys
+import fcntl, os, subprocess, sys, time
 import numpy as np
 
 if len(sys.argv) < 2:
@@ -150,6 +150,15 @@ project([(order, [])], name="inner.mlt")
 N = length * len(order)
 report("the same as a project in a project, with a filter", render([("inner.mlt", [opacity(1)])]), *right, limit=4)
 N = length
+
+
+# With all keyframes written as text in every frame, 100 frames took 6 s, also of the sound alone.
+N = 5000
+many = project([(WHITE, [rect(";".join(f"{i}={i % 7} {i % 5} 300 160 1" for i in range(N)))])], name="many.mlt")
+start = time.monotonic()
+melt(many, ["avformat:many.wav"], "real_time=-1", "vn=1", "video_off=1", "out=99")
+took, N = time.monotonic() - start, length
+line("100 frames of sound under 5000 keyframes, seconds", f"{took:.1f}", "short", took, 2)
 
 
 def survives(name, r, message):

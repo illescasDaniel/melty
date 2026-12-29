@@ -260,9 +260,9 @@ def still(name, c):
 
 still("pct/shot%d.png", "red"), still("pct/shot1.png", "blue"), still("pct/shot2.png", "lime")
 still("50% sale/a.png", "red"), still("50% sale/b%d.png", "red"), still("100%sure.png", "red"), still("two/x%%y.png", "red"), still("two/x%y.png", "blue"), still("%n%n%s.png", "red")
-still("seq/a001.png", "red"), still("seq/a002.png", "lime"), still("seq/a003.png", "blue"), still("bad/a%d%s1.png", "red"), still("bad/x%1", "blue")
+still("seq/a001.png", "red"), still("seq/a002.png", "lime"), still("seq/a003.png", "blue"), still("seq/5%_1.png", "red"), still("seq/5%_2.png", "blue"), still("bad/a%d%s1.png", "red"), still("bad/x%1", "blue")
 for name, want in [("pct/shot%d.png", "red red red"), ("50% sale/a.png", "red red red"), ("50% sale/b%d.png", "red red red"), ("100%sure.png", "red red red"),
-                   ("two/x%%y.png", "red red red"), ("%n%n%s.png", "red red red"), ("seq/a%03d.png", "red green blue"), ("qimage:seq/a%.3d.png?begin=2", "green blue green"),
+                   ("two/x%%y.png", "red red red"), ("%n%n%s.png", "red red red"), ("seq/a%03d.png", "red green blue"), ("seq/5%%_%d.png", "red blue red"), ("qimage:seq/a%.3d.png?begin=2", "green blue green"),
                    ("avformat:pct/shot%d.png", "red"), ("avformat:seq/a%03d.png", "red green blue"),
                    ("bad/a%d%s2.png", "exit 1"), ("bad/no%%.png", "exit 1"), ("bad/%s%s%n.png", "exit 1"), ("bad/%99999999d.png", "exit 1")]:
     got = colour(name)
