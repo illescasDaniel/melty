@@ -12,6 +12,8 @@ Prints the difference in steps of 10 bits; 8-bit steps on the way (RGBA) allow m
 import fcntl, os, subprocess, sys
 import numpy as np
 
+if len(sys.argv) < 2:
+    sys.exit("usage: hlg.py PREFIX [WORKDIR]")
 prefix = os.path.realpath(sys.argv[1])
 work = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.realpath(__file__)), "../build/hlg")
 os.makedirs(work, exist_ok=True)

@@ -13,6 +13,8 @@ Needs python3 with numpy and an X server (xvfb-run -a works; no graphics card ne
 import fcntl, os, subprocess, sys
 import numpy as np
 
+if len(sys.argv) < 2:
+    sys.exit("usage: lut3d.py PREFIX [WORKDIR]")
 prefix = os.path.realpath(sys.argv[1])
 work = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.realpath(__file__)), "../build/lut3d")
 os.makedirs(work, exist_ok=True)

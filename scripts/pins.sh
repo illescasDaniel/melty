@@ -20,6 +20,18 @@ rows() { grep -vE '^\s*(#|$)' "$LOCK"; }
 row() { rows | awk -v n="$1" '$1==n' ; }
 die() { echo "pins.sh: $*" >&2; exit 1; }
 
+check_lock() {
+  local err
+  [ -f "$LOCK" ] || die "versions.lock is missing"
+  err=$(awk '
+    /\r/ {e = "line " NR " has Windows (CRLF) line endings; save versions.lock with LF endings"; exit}
+    /^[ \t]*(#|$)/ {next}
+    NF < 5 || NF > 6 {e = "line " NR " (" $1 ") has " NF " columns; want name kind version pin url [branch]"; exit}
+    {n++}
+    END {if (e == "" && !n) e = "it lists no components"; print e}' "$LOCK")
+  [ -z "$err" ] || die "versions.lock: $err"
+}
+
 sync_git() { # name pin url branch
   local name=$1 pin=$2 url=$3 branch=${4:-} path=sources/$1
   if ! git config -f .gitmodules --get "submodule.$path.url" >/dev/null 2>&1; then
@@ -92,36 +104,69 @@ rewrite() { # name kind version pin url branch
   local tmp; tmp=$(mktemp)
   awk -v n="$1" -v line="$(printf '%-18s %-8s %-20s %s  %s%s' "$1" "$2" "$3" "$4" "$5" "${6:+  $6}")" \
     '($1==n && $0 !~ /^\s*#/) {print line; next} {print}' "$LOCK" > "$tmp"
+  chmod --reference="$LOCK" "$tmp"
   mv "$tmp" "$LOCK"
 }
 
+# A failed `set` puts the submodule's origin and checkout (and .gitmodules) back.
+undo_set() {
+  if [ -n "$synced" ]; then (sync_git "$name" "$oldpin" "$ourl" "$obranch") >/dev/null 2>&1 || true; fi
+  git -C "$path" remote set-url origin "$oldorigin" || true
+  git -C "$path" -c advice.detachedHead=false checkout -q --detach "$oldhead" || true
+}
+
 cmd_set() {
-  local name=$1 ref=$2 version=${3:-} url="" branch="" kind pin old
-  shift 2; [ $# -gt 0 ] && [[ $1 != --* ]] && shift
-  while [ $# -gt 0 ]; do case $1 in --url) url=$2; shift 2 ;; --branch) branch=$2; shift 2 ;; *) die "bad arg $1" ;; esac; done
+  # Not local: undo_set reads them when the script exits.
+  name=$1 ref=$2
+  local version="" url="" branch="" kind pin old
+  shift 2
+  [[ $name != --* && $ref != --* ]] || die "usage: set NAME REF [VERSION] [--url URL] [--branch B]"
+  if [ $# -gt 0 ] && [[ $1 != --* ]]; then version=$1; shift; fi
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --url|--branch) [ -n "${2:-}" ] && [[ $2 != --* ]] || die "$1 needs a value" ;;
+      *) die "bad arg $1" ;;
+    esac
+    if [ "$1" = --url ]; then url=$2; else branch=$2; fi
+    shift 2
+  done
   old=$(row "$name"); [ -n "$old" ] || die "$name is not in versions.lock (add a line first)"
-  read -r _ kind _ _ ourl obranch <<<"$old"
+  read -r _ kind _ oldpin ourl obranch <<<"$old"
   url=${url:-$ourl}; branch=${branch:-$obranch}
   if [ "$kind" = tarball ]; then
-    url=$ref; mkdir -p "$TARDIR"; curl -fL --retry 3 -o "$TARDIR/$(basename "$url")" "$url"
+    url=$ref; mkdir -p "$TARDIR"
+    curl -fL --retry 3 -o "$TARDIR/$(basename "$url")" "$url" || die "$name: cannot download $url"
     pin=$(sha256sum "$TARDIR/$(basename "$url")" | cut -d' ' -f1)
     rewrite "$name" tarball "${version:-$(basename "$url")}" "$pin" "$url"
   else
-    local path=sources/$name
+    path=sources/$name
+    # In a folder that is not checked out, git would act on melty's own repository.
+    [ -e "$path/.git" ] && [ "$(git -C "$path" rev-parse --show-toplevel)" = "$(cd "$path" && pwd -P)" ] \
+      || die "$name: $path is not checked out; run scripts/pins.sh sync first"
+    oldorigin=$(git -C "$path" remote get-url origin) oldhead=$(git -C "$path" rev-parse HEAD) synced=""
+    trap undo_set EXIT
     git -C "$path" remote set-url origin "$url"
-    if [[ $ref =~ ^[0-9a-f]{40}$ ]]; then git -C "$path" fetch -q --depth 1 origin "$ref"; pin=$ref
-    else git -C "$path" fetch -q --depth 1 origin "+refs/tags/$ref:refs/tags/$ref" 2>/dev/null \
-           || git -C "$path" fetch -q --depth 1 origin "$ref"
-         pin=$(git -C "$path" rev-parse "FETCH_HEAD^{commit}"); fi
-    git -C "$path" -c advice.detachedHead=false checkout -q --detach "$pin"
+    if [[ $ref =~ ^[0-9a-f]{40}$ ]]; then
+      git -C "$path" fetch -q --depth 1 origin "$ref" || die "$name: cannot fetch $ref from $url"
+      pin=$ref
+    else
+      git -C "$path" fetch -q --depth 1 origin "+refs/tags/$ref:refs/tags/$ref" 2>/dev/null \
+        || git -C "$path" fetch -q --depth 1 origin "$ref" || die "$name: cannot fetch $ref from $url"
+      pin=$(git -C "$path" rev-parse "FETCH_HEAD^{commit}")
+    fi
+    git -C "$path" -c advice.detachedHead=false checkout -q --detach "$pin" || die "$name: cannot check out $pin in $path"
     version=${version:-$ref}; [[ $version =~ ^[0-9a-f]{40}$ ]] && version=${version:0:10}
-    rewrite "$name" git "$version" "$pin" "$url" "$branch"
+    # The lock is written last, so a failure before that leaves it as it was.
+    synced=1
     sync_git "$name" "$pin" "$url" "$branch"
+    rewrite "$name" git "$version" "$pin" "$url" "$branch"
+    trap - EXIT
   fi
   echo "$name -> $(row "$name")"
   echo "now: git commit versions.lock .gitmodules sources/$name"
 }
 
+case ${1:-} in sync|check|report|set) check_lock ;; esac
 case ${1:-} in
   sync) cmd_sync ;;
   check) cmd_check ;;

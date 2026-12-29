@@ -2,7 +2,7 @@
 
 Against `docs/proposal.md` §5. Scripts: `validate/render.sh` (pymlt-gpu render under the GPU lock, refuses while
 waymux records), `validate/compare.sh` (metadata, framemd5, per-frame PSNR, audio md5, loudness), `validate/reds.sh`
-(10-bit mean Cb/Cr). Renders in `$WORK/melty-val/<name>/`.
+(10-bit mean Cb/Cr). `compare.sh` exits 1 on any difference, `reds.sh` on FAIL. Renders in `$WORK/melty-val/<name>/`.
 
 pymlt-gpu: branch `perf/parallel-gpu` with the prefix option (`4d1b474`), venv `gpu-perf/venv` (editable install of
 the clone). Reference runtime: the Shotcut 26.11.15 AppImage + the patched Qt overlay (`gpu-perf/overlay610`), as in
@@ -335,8 +335,8 @@ the layers below. Real conversion (tone mapping) is up to the program that write
 The darkest steps of HLG are as small as the smallest half-float numbers of a graphics card. Mesa has them; so run `validate/hlg.py` on the
 RTX 4070 before a release and look at "a dark clip" and the greys.
 
-Still wrong, and older: a file that is RGB itself (`gbrp`, QuickTime Animation, RGB H.264) becomes 8-bit Y'CbCr with the matrix of Rec.601 in
-`avformat`, which is then read as Rec.709 (up to 84 steps off).
+A file that is RGB itself (`gbrp`, QuickTime Animation, RGB H.264) became 8-bit Y'CbCr with the matrix of Rec.601 in `avformat`, which was
+then read as Rec.709 (up to 84 steps off). It stays RGB now (next section but one).
 
 **What Meltor has to change when it pins this**, measured with this prefix:
 
@@ -347,3 +347,45 @@ Still wrong, and older: a file that is RGB itself (`gbrp`, QuickTime Animation, 
 - Other gains, lift and saturation in HLG projects look different, because they work on real light now.
 
 The same is true for Shotcut projects: Shotcut itself still shows the old blends.
+
+## Layers: strength, place and colours (2026-12-28, not released)
+
+`validate/layers.py PREFIX` renders plain colours and small clips with movit's filters and compares them with the formulas, in steps
+of 8 bits. It needs an X server (`xvfb-run -a` does), no graphics card. 28 of its 34 checks were wrong with the pinned MLT, all
+with bugs older than melty. Now none is more than 2 steps off, or 4 where clips have other matrices:
+
+- `movit.rect` ignored the opacity in the rectangle, took percentages as pixels, and showed the whole picture where the rectangle
+  had size 0, so a layer that grows from nothing began with a flash.
+- Clips of BT.601 and Rec. 709 after each other, with a filter on the track, all got the colours of the first one: movit's chain was
+  used again, because its fingerprint had only the size and the format of its input.
+- The colour of `movit.rounded_shadow` was read with the curve of SDR in HLG videos.
+- movit filters crashed without OpenGL, also with `real_time` above 1 or below -1, whose threads have none. The picture
+  was white afterwards, with exit code 0. Now `melt` stops with an error and exit code 1.
+- The `avformat` consumer crashed when `real_time` above 0 left out the first frame of a video without sound, and an unknown
+  `f`, `acodec` or `vcodec` gave another format or a file without that stream. The first shows the last picture again, the others are errors.
+
+Projects of Shotcut that have an opacity in `movit.rect` look different, because it does something now. 62 projects without these
+cases are bit-identical (Mesa's software renderer).
+
+## Sound that starts late, picture times, RGB and names (2026-12-28, not released)
+
+`validate/sound-start.py PREFIX` and `validate/pictures.py PREFIX` make their own media and need no graphics card. With the pinned MLT
+about 70 and 93 of their lines are wrong, now none. What was wrong, all older than melty:
+
+- Sound that starts after the picture (as in many MP4 and MKV files) began at once if the offset was small, and played too early to
+  the end of the clip. Now it is silent until its time, to the sample where the timestamps are exact.
+- Sound with another sample rate repeated a few samples at its start and after each cut.
+- Files with a variable or a low frame rate (screen recordings, phones, GIF) showed the nearest picture of a constant rate, so
+  pictures came up to a whole one early or late. Now it is the last one that has begun. Files that change their rate but declare
+  a constant one (some Matroska files) are not recognised.
+- Opaque RGB video was converted with the wrong matrix.
+- Rotated clips with pixels that are not square had the wrong shape.
+- Names with `%`, `?` or `=` were taken for patterns or parameters, even if a file had that very name. Some crashed melt.
+- melt exited with 0 after it could not load a filter, a consumer or a profile, open an encoder or start.
+
+**Constant frame rates above 23 fps still show the nearest picture**, up to half a source frame early, because a test of MLT itself wants
+that for 24 fps in 30. Only exact ties changed: they go to the picture that has begun. So 1/6 of the frames differ for 25 in 30
+fps and for 50 in 60, 1/12 for 25 in 60, and 1/2 for 30 in 60; other conversions give the same frames as before.
+
+Everything else is identical, sound and picture: 468 ordinary cuts of MP4, MOV and MKV files with AAC, Opus, MP3 and PCM at 24 to 60 fps.
+Not tried: decoding on a graphics card, and MLT's own tests, which need Qt's test module.

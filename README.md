@@ -64,7 +64,8 @@ a 100 s window all 6000 frames and the audio are bit-identical (same `--jobs`); 
 [docs/proposal.md](docs/proposal.md) §5 against the AppImage's export, at the same speed (+1.2 %). Method and numbers:
 [docs/validation.md](docs/validation.md); the scripts are in [`validate/`](validate/) (most need that
 project or the GPU). After v0.3.1, blends of HLG videos are different on purpose, because the old
-ones were wrong. `hlg.py`, `lut3d.py`, `rbpitch.sh` and `sound-cuts.sh` work anywhere with a prefix, `hdr10.sh` with an
+ones were wrong. `hlg.py`, `layers.py`, `lut3d.py`, `pictures.py`, `rbpitch.sh`, `sound-cuts.sh` and
+`sound-start.py` work anywhere with a prefix, `hdr10.sh` with an
 NVIDIA card.
 
 ## Docs

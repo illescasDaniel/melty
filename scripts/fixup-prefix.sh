@@ -14,8 +14,11 @@ n=0
 while IFS= read -r -d '' f; do
   is_elf "$f" || continue
   case $f in *.a|*.o) continue ;; esac
-  readelf -h "$f" 2>/dev/null | grep -qE 'Type:\s+(DYN|EXEC)' || continue
+  # Read all of readelf's output first: a reader that stops early would make it fail, and the file be skipped.
+  header=$(readelf -h "$f") || { echo "fixup-prefix.sh: readelf cannot read $f; rebuild that component." >&2; exit 1; }
+  [[ $header =~ Type:[[:space:]]+(DYN|EXEC) ]] || continue
   rel=$(realpath --relative-to="$(dirname "$f")" "$P/lib")
+  # shellcheck disable=SC2016 # $ORIGIN is for the loader, not the shell
   rp='$ORIGIN'; [ "$rel" = . ] || rp="\$ORIGIN/$rel"
   patchelf --set-rpath "$rp" "$f"
   n=$((n+1))
@@ -27,13 +30,13 @@ printf '[Paths]\nPrefix = ..\nPlugins = lib/qt6/plugins\nLibraryExecutables = li
 L=$P/share/licenses
 mkdir -p "$L/melty"
 cp "$ROOT/LICENSE" "$ROOT/THIRD_PARTY.md" "$L/melty/"
-while read -r name version pin key; do
+while read -r name _ _ key; do
   src=$WORK/src/$name-$key/src
   [ -d "$src" ] || continue
   mkdir -p "$L/$name"
   find "$src" -maxdepth 1 \( -iname 'COPYING*' -o -iname 'LICENSE*' -o -iname 'LICENCE*' -o -iname 'COPYRIGHT*' \
     -o -iname 'PATENTS*' -o -iname 'AUTHORS' \) -type f -exec cp {} "$L/$name/" \;
-  [ -d "$src/LICENSES" ] && cp -r "$src/LICENSES" "$L/$name/"
+  [ -d "$src/LICENSES" ] && cp -R "$src/LICENSES" "$L/$name/"
   if [ "$name" = svt-av1 ]; then # third-party code compiled into the library
     for d in fastfeat safestringlib; do cp "$src/third_party/$d/LICENSE" "$L/$name/LICENSE.$d"; done
   fi
@@ -46,6 +49,7 @@ grep -h -m1 -A22 'Copyright' "$WORK"/src/nv-codec-headers-*/src/include/ffnvcode
   > "$L/nv-codec-headers/LICENSE.from-dynlink_loader.h" 2>/dev/null || true
 cp "$WORK"/src/mlt-*/src/src/modules/xine/gpl "$L/mlt/xine-COPYING" 2>/dev/null || true
 
+# shellcheck disable=SC1091 # /etc/os-release is the build host's
 {
   echo "melty ${MELTY_VERSION:-$(git -C "$ROOT" describe --tags --always --dirty 2>/dev/null || echo unknown)}"
   echo "built $(date -u -d "@${SOURCE_DATE_EPOCH:-$(date +%s)}" +%Y-%m-%dT%H:%M:%SZ) on $(. /etc/os-release; echo "$PRETTY_NAME"), $(gcc --version | head -1)"
