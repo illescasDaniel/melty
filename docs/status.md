@@ -74,8 +74,8 @@ What comes next: the list at the top of [ideas.md](ideas.md).
   that finds a picture in a file is largely new), and a real Shotcut project next to its last render.
 - **Scripts, after a test campaign (2026-12-28, not released)**: `pins.sh set` in a clone without its submodules changed
   melty's own repository; `check-prefix.sh` passed an empty prefix, and one with a module that melt can't load; a
-  difference or FAIL in `compare.sh` and `reds.sh` was exit code 0. `scripts/test.sh` tests all that. To do: a real
-  build, because `check-prefix.sh` now also starts the prefix's melt, in the container too.
+  difference or FAIL in `compare.sh` and `reds.sh` was exit code 0. `scripts/test.sh` tests all that. A full
+  container build passes, where `check-prefix.sh` now also starts the prefix's melt.
 
 - **Speed review (2026-12-23, `docs/perf-review.md`, results at its end)**: every patch built and timed on v0.2.2. Kept, on by
   default and released in v0.3.0: frames go from the GPU straight to NVENC, held clips and stills are uploaded once, and ProRes
